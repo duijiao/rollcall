@@ -13,7 +13,7 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title id="pageTitleTag">敬拜排班表</title>
+<title id="pageTitleTag">教会管理系统</title>
 <meta name="description" id="metaDescTag" content="教会敬拜排班与诗歌库">
 <meta property="og:title" id="metaOgTitleTag" content="敬拜排班表">
 <meta property="og:description" id="metaOgDescTag" content="教会敬拜排班与诗歌库">
@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
 <link rel="stylesheet" href="service-match.css">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="church-admin.css">
 </head>
 <body class="app-loading">
 <div class="app-loader" id="appLoader" aria-live="polite" aria-label="页面加载中">
@@ -1443,12 +1444,14 @@
 </div>
 <canvas id="exportCanvas"></canvas>
 <div id="serviceMatchRoot"></div>
+<div id="churchAdminRoot"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="church-admin.js"></script>
 <script src="service-match-data.js"></script>
 <script src="service-match.js"></script>
 </body>
