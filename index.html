@@ -19,47 +19,56 @@
 <meta property="og:description" id="metaOgDescTag" content="敬拜排班表2.0与诗歌库">
 <meta property="og:image" id="metaOgImageTag" content="https://duijiao.github.io/schedule/1788092041022.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-<link rel="stylesheet" href="styles.css?v=20261227f">
+<link rel="stylesheet" href="styles.css?v=20261227sk2">
 </head>
 <body class="app-loading">
-<div class="app-loader" id="appLoader" aria-live="polite" aria-label="页面加载中">
-  <div class="app-loader-inner">
-    <div class="app-loader-book" aria-hidden="true">
-      <div class="app-loader-shadow"></div>
-      <div class="app-loader-book-shell">
-        <div class="app-loader-cover-left"></div>
-        <div class="app-loader-cover-right"></div>
-        <div class="app-loader-book-spine"></div>
-        <div class="app-loader-page-left"></div>
-        <div class="app-loader-page-right"></div>
-        <div class="app-loader-flip-page page-1"></div>
-        <div class="app-loader-flip-page page-2"></div>
-        <div class="app-loader-flip-page page-3"></div>
-        <div class="app-loader-cross"></div>
-        <div class="app-loader-ribbon"></div>
-      </div>
-    </div>
-    <div class="app-loader-text">
-      <div class="app-loader-verse" id="appLoaderVerse">正在翻阅圣经内容...</div>
-      <div class="app-loader-ref" id="appLoaderVerseRef"></div>
-    </div>
+<div class="app-loader" id="appLoader" role="status" aria-label="页面加载中">
+  <div class="sk-page" aria-hidden="true">
+    <div class="sk-verse-space"></div>
+    <div class="sk-card"><div class="sk-row"><i class="sk" style="width:48px;height:48px;border-radius:14px"></i><i class="sk" style="width:110px;height:22px;border-radius:8px"></i><i class="sk" style="width:88px;height:40px;border-radius:20px"></i></div><div class="sk-row sk-between"><i class="sk" style="width:44px;height:56px;border-radius:14px"></i><i class="sk" style="width:44px;height:56px;border-radius:14px"></i><i class="sk" style="width:44px;height:56px;border-radius:14px"></i><i class="sk" style="width:44px;height:56px;border-radius:14px"></i><i class="sk" style="width:44px;height:56px;border-radius:14px"></i></div></div>
+    <i class="sk" style="width:96px;height:18px;border-radius:8px"></i>
+    <div class="sk-duty"><div class="sk-card sk-col"><i class="sk" style="width:40px;height:40px;border-radius:20px"></i><i class="sk" style="width:56px;height:16px;border-radius:8px"></i><i class="sk" style="width:40px;height:20px;border-radius:10px"></i></div><div class="sk-card sk-col"><i class="sk" style="width:40px;height:40px;border-radius:20px"></i><i class="sk" style="width:56px;height:16px;border-radius:8px"></i><i class="sk" style="width:40px;height:20px;border-radius:10px"></i></div><div class="sk-card sk-col"><i class="sk" style="width:40px;height:40px;border-radius:20px"></i><i class="sk" style="width:56px;height:16px;border-radius:8px"></i><i class="sk" style="width:40px;height:20px;border-radius:10px"></i></div></div>
+    <i class="sk" style="width:96px;height:18px;border-radius:8px"></i>
+    <div class="sk-card"><div class="sk-row"><i class="sk" style="width:36px;height:36px;border-radius:18px"></i><i class="sk" style="width:44px;height:14px;border-radius:8px"></i><i class="sk" style="width:36px;height:22px;border-radius:11px"></i><i class="sk" style="width:64px;height:14px;border-radius:8px"></i></div><div class="sk-row"><i class="sk" style="width:36px;height:36px;border-radius:18px"></i><i class="sk" style="width:44px;height:14px;border-radius:8px"></i><i class="sk" style="width:36px;height:22px;border-radius:11px"></i><i class="sk" style="width:64px;height:14px;border-radius:8px"></i></div><div class="sk-row"><i class="sk" style="width:36px;height:36px;border-radius:18px"></i><i class="sk" style="width:44px;height:14px;border-radius:8px"></i><i class="sk" style="width:36px;height:22px;border-radius:11px"></i><i class="sk" style="width:64px;height:14px;border-radius:8px"></i></div></div>
   </div>
 </div>
+<div class="sk-verse" id="appVerseCard">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C10 4.5 6.500 4 3 5v14c3.500-1 7-.5 9 1 2-1.500 5.500-2 9-1V5c-3.500-1-7-.5-9 1zM12 6v14"/></svg>
+  <div class="sk-verse-body"><div id="appLoaderVerse"></div><div class="sk-verse-ref" id="appLoaderVerseRef"></div></div>
+  <button type="button" aria-label="关闭经文" onclick="this.parentNode.classList.add('hidden')">×</button>
+</div>
+<script>
+(function(){
+  var list = [
+  { text: '你的话是我脚前的灯，是我路上的光。', ref: '诗篇 119:105' },
+  { text: '你要专心仰赖耶和华，不可倚靠自己的聪明。', ref: '箴言 3:5' },
+  { text: '凡劳苦担重担的人，可以到我这里来，我就使你们得安息。', ref: '马太福音 11:28' },
+  { text: '应当一无挂虑，只要凡事借着祷告、祈求和感谢，将你们所要的告诉神。', ref: '腓立比书 4:6' },
+  { text: '但那等候耶和华的，必重新得力。', ref: '以赛亚书 40:31' },
+  { text: '我们爱，因为神先爱我们。', ref: '约翰一书 4:19' },
+  { text: '你们要休息，要知道我是神。', ref: '诗篇 46:10' },
+  { text: '你当刚强壮胆，不要惧怕，也不要惊惶。', ref: '约书亚记 1:9' }
+];
+  var v = list[Math.floor(Math.random() * list.length)];
+  document.getElementById('appLoaderVerse').textContent = v.text;
+  document.getElementById('appLoaderVerseRef').textContent = '— ' + v.ref;
+})();
+</script>
 <!-- ── Fixed top identity bar ──────────────────────────── -->
 <div class="app-topbar" id="appTopbar">
   <div class="app-topbar-row">
+    <span class="app-topbar-logo" aria-hidden="true"><i class="ti ti-cross"></i></span>
     <div class="app-topbar-id">
-      <div class="app-topbar-title">敬拜排班表2.0</div>
-      <div class="admin-badge" id="topbarAdminBadge" style="display:none"><i class="ti ti-shield-check"></i>管理员</div>
-      <button class="guest-badge" id="topbarGuestBadge" onclick="openLogin()" title="点击登录管理员账号" aria-label="游客模式，点击登录">
-        <i class="ti ti-user"></i>游客模式 · 点击登录
-      </button>
+      <div class="app-topbar-title">敬拜排班表</div>
+      <div class="app-topbar-sub">
+        <span id="topbarDate"></span>
+        <div class="admin-badge" id="topbarAdminBadge" style="display:none"><i class="ti ti-shield-check"></i>管理员</div>
+        <button class="guest-badge" id="topbarGuestBadge" onclick="openLogin()" title="点击登录管理员账号" aria-label="游客模式，点击登录">
+          <i class="ti ti-user"></i>登录
+        </button>
+      </div>
     </div>
     <div class="app-topbar-icons">
-      <!-- Search moved up from the header card for quicker access -->
-      <button class="search-entry-btn" id="searchEntryBtn" onclick="openSearchModal()" title="搜索人员排班" aria-label="搜索排班">
-        <i class="ti ti-search"></i><span class="tb-btn-label">搜索</span>
-      </button>
       <!-- Song library entry now sits in the primary top bar for quick access -->
       <button class="songlib-entry-btn" id="songLibEntryBtn" onclick="window.open('https://duijiao.github.io/songlib/','_blank','noopener')" title="诗歌库" aria-label="诗歌库">
         <i class="ti ti-music"></i><span class="tb-btn-label">诗歌库</span>
@@ -97,6 +106,9 @@
 </div>
 <div class="app">
 <div class="app-topbar-spacer"></div>
+<script>
+document.documentElement.style.setProperty('--sk-top', document.getElementById('appTopbar').offsetHeight + 'px');
+</script>
 
 <!-- ── Header ────────────────────────────────────────── -->
 <div class="header-card hc3" id="headerCard">
@@ -608,11 +620,11 @@
     <header class="mp-top">
       <button type="button" class="mp-icon" onclick="closePersonPage()" aria-label="返回"><i class="ti ti-chevron-left"></i></button>
       <h2>个人排班</h2>
-      <button type="button" class="mp-icon" onclick="sharePersonPage()" aria-label="分享"><i class="ti ti-share"></i></button>
+      <button type="button" class="mp-icon" onclick="exportPersonPage()" aria-label="导出个人排班" title="导出个人排班"><i class="ti ti-share"></i></button>
     </header>
     <div class="pn-switch">
       <div class="pn-chips" id="personChips"></div>
-      <button type="button" class="pn-all" onclick="openPersonPicker()"><i class="ti ti-search"></i>全部</button>
+      <button type="button" class="pn-all" onclick="openPersonPicker()"><i class="ti ti-search"></i>搜索</button>
     </div>
     <div class="mp-body" id="personBody"></div>
   </div>
@@ -643,6 +655,24 @@
     <div class="settings-sub">个性化配置，设置自动保存</div>
 
     <div class="settings-panel-scroll">
+
+    <!-- 我的排班入口开关 -->
+    <div class="settings-section">
+      <div class="settings-section-title">我的排班</div>
+      <div class="settings-card" style="padding:12px 16px">
+        <div class="settings-row" style="padding:0">
+          <div class="settings-row-body">
+            <div class="settings-row-label">首页显示「我的排班」</div>
+            <div class="settings-row-desc">关闭后仍可点首页人名查看个人排班</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="myEntryToggle" onchange="setMyEntryEnabled(this.checked)">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+      </div>
+    </div>
 
     <!-- 请假申请 -->
     <div class="settings-section">
@@ -1479,6 +1509,6 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=20261227f"></script>
+<script src="app.js?v=20261227sk2"></script>
 </body>
 </html>

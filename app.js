@@ -21,6 +21,23 @@ let customEventDates = (window.APP_CONFIG.customEventDates && typeof window.APP_
 let churchSite = { logoUrl: '', bannerUrl: '', roleBgImages: {}, headerBgUrl: '', headerTextTone: 'dark' };
 const DEFAULT_HEADER_SLOGAN = '与主同行 每天更近一步';
 
+// 首页标题旁的图标：和「设置 → 教会主页图片 → 头部 Logo」用同一张图；没上传或加载失败时显示默认十字图标
+function applyTopbarLogo() {
+  const box = document.querySelector('.app-topbar-logo');
+  if (!box) return;
+  let url = (churchSite && churchSite.logoUrl) || '';
+  try {
+    if (url) localStorage.setItem('churchTopbarLogo', url);
+    else url = localStorage.getItem('churchTopbarLogo') || '';   // 云端数据还没回来时先用上次的
+  } catch (e) {}
+  if (!/^https?:\/\//i.test(url) || box.dataset.url === url) return;
+  box.dataset.url = url;
+  const img = new Image();
+  img.alt = '';
+  img.onload = () => { if (box.dataset.url === url) { box.replaceChildren(img); box.classList.add('has-img'); } };
+  img.onerror = () => { if (box.dataset.url === url) delete box.dataset.url; };
+  img.src = url;
+}
 function getHeaderBgImage() {
   const url = churchSite && churchSite.headerBgUrl;
   return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : '';
@@ -1362,26 +1379,10 @@ function setViewMode(mode){
 // ── Bible collapse ────────────────────────────────────
 let bibleCollapsed = true;
 let sermonNotesSaveTimer = null;
-const APP_LOADER_MIN_MS = 850;
+const APP_LOADER_MIN_MS = 400;
+const APP_VERSE_MIN_MS = 4000; // 经文卡片最少显示时间
 const appLoaderStartedAt = Date.now();
-const LOADER_VERSES = [
-  { text: '你的话是我脚前的灯，是我路上的光。', ref: '诗篇 119:105' },
-  { text: '你要专心仰赖耶和华，不可倚靠自己的聪明。', ref: '箴言 3:5' },
-  { text: '凡劳苦担重担的人，可以到我这里来，我就使你们得安息。', ref: '马太福音 11:28' },
-  { text: '应当一无挂虑，只要凡事借着祷告、祈求和感谢，将你们所要的告诉神。', ref: '腓立比书 4:6' },
-  { text: '但那等候耶和华的，必重新得力。', ref: '以赛亚书 40:31' },
-  { text: '我们爱，因为神先爱我们。', ref: '约翰一书 4:19' },
-  { text: '你们要休息，要知道我是神。', ref: '诗篇 46:10' },
-  { text: '你当刚强壮胆，不要惧怕，也不要惊惶。', ref: '约书亚记 1:9' }
-];
-function applyRandomLoaderVerse(){
-  const verseEl = document.getElementById('appLoaderVerse');
-  const refEl = document.getElementById('appLoaderVerseRef');
-  if(!verseEl || !refEl) return;
-  const item = LOADER_VERSES[Math.floor(Math.random() * LOADER_VERSES.length)];
-  verseEl.textContent = item.text;
-  refEl.textContent = item.ref;
-}
+
 function toggleBible(){
   bibleCollapsed = !bibleCollapsed;
   updateBibleCollapseUI();
@@ -1395,6 +1396,9 @@ function hideAppLoader(){
     loader.classList.add('hidden');
     document.body.classList.remove('app-loading');
   }, wait);
+  setTimeout(() => {
+    document.getElementById('appVerseCard')?.classList.add('hidden');
+  }, Math.max(wait, APP_VERSE_MIN_MS - elapsed));
 }
 function updateBibleCollapseUI(){
   const card = document.getElementById('bibleCard');
@@ -1454,7 +1458,7 @@ function updateSchedFab(){
 }
 function setScheduleFabEnabled(on){ settings.scheduleFab=on; saveSettings(); updateSchedFab(); }
 // ── 个人本月排班页 ───────────────────────────────────
-let ppName='', ppYear=0, ppMonth=0, ppShare='';
+let ppName='', ppYear=0, ppMonth=0;
 function getPersonDuties(name, year, month){
   const list=[];
   getAllScheduleDatesOfMonth(year, month).forEach(date=>{
@@ -1477,7 +1481,6 @@ function renderPersonPage(){
   const counts={}; valid.forEach(x=>counts[x.role]=(counts[x.role]||0)+1);
   const summary=Object.entries(counts).map(([r,c])=>`${r} ${c} 次`).join(' · ')||'本月暂无服侍';
   const month=`${ppYear}年${ppMonth+1}月`;
-  ppShare=`${ppName} ${month}服侍安排\n`+(valid.map(x=>`${x.date.getMonth()+1}月${x.date.getDate()}日 ${x.role}`).join('\n')||'本月暂无服侍');
   const rows=list.map(x=>{
     const key=toKey(x.date), isToday=key===today;
     const state=x.leave ? '<em class="pp-leave">已请假</em>'
@@ -1520,6 +1523,7 @@ function shiftPersonMonth(delta){
 
 // ── 我的排班入口 + 快速切换人名 ─────────────────────────
 const LS_MY_NAME='churchMyScheduleName';
+const PN_DEFAULT_COUNT=6;
 let pickingMyName=false;
 function getMyName(){ try{ return localStorage.getItem(LS_MY_NAME)||''; }catch(e){ return ''; } }
 function setMyName(name){
@@ -1543,7 +1547,7 @@ function renderPersonChips(){
   const box=document.getElementById('personChips'); if(!box) return;
   const me=getMyName();
   const names=uniqPeople([me, ...getMonthPeople(ppYear,ppMonth)]);
-  if(!names.includes(ppName)) names.splice(me?1:0,0,ppName);
+  if(ppName && !names.includes(ppName)) names.splice(me?1:0,0,ppName);
   box.innerHTML=names.map(n=>`<button type="button" class="pn-chip${n===ppName?' active':''}" data-name="${escapeHtml(n)}">${escapeHtml(n)}${n===me?'<small>我</small>':''}</button>`).join('');
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>switchPerson(b.dataset.name));
   // 把当前人名滚到中间
@@ -1574,11 +1578,17 @@ function closePersonPicker(){ document.getElementById('personPicker').classList.
 function renderPersonPickerList(){
   const kw=document.getElementById('pnSearch').value.trim().toLowerCase().replace(/\s+/g,'');
   const list=document.getElementById('pnList'), me=getMyName();
-  const names=getAllPeople().filter(n=>!kw || n.toLowerCase().includes(kw) || !!window.pinyinPro?.match(n,kw));
+  // 人名很多：不搜索时只显示本月有服侍的前几个，其余靠搜索
+  const all=getAllPeople();
+  const names=kw
+    ? all.filter(n=>n.toLowerCase().includes(kw) || !!window.pinyinPro?.match(n,kw))
+    : uniqPeople([pickingMyName?'':ppName, ...all]).slice(0,PN_DEFAULT_COUNT);
+  const more=!kw && all.length>names.length
+    ? `<div class="pn-more">没看到？在上面搜索全部 ${all.length} 人</div>` : '';
   const setBtn=!pickingMyName && ppName && ppName!==me
     ? `<button type="button" class="pn-setme" id="pnSetMe"><i class="ti ti-user-check"></i>把「${escapeHtml(ppName)}」设为我</button>` : '';
   list.innerHTML=(names.map(n=>`<button type="button" class="pn-name${n===ppName&&!pickingMyName?' active':''}" data-name="${escapeHtml(n)}">${escapeHtml(n)}</button>`).join('')
-    || '<div class="pn-empty">没有找到这个名字</div>') + setBtn;
+    || '<div class="pn-empty">没有找到这个名字</div>') + more + setBtn;
   list.querySelectorAll('.pn-name').forEach(b=>b.onclick=()=>{
     const name=b.dataset.name;
     if(pickingMyName){ closePersonPicker(); setMyName(name); switchPerson(name); }
@@ -1594,8 +1604,12 @@ function openMySchedule(){
   openPersonPicker(true);
 }
 // 首页入口卡片：显示我下一次的服侍
+function setMyEntryEnabled(on){ settings.myEntry=on; saveSettings(); renderMyEntry(); }
 function renderMyEntry(){
   const box=document.getElementById('myEntry'); if(!box) return;
+  const show=settings.myEntry!==false;
+  box.style.display=show?'':'none';
+  if(!show) return;
   const me=getMyName();
   let sub='点这里选择你的名字，查看个人排班';
   if(me){
@@ -1617,11 +1631,11 @@ function renderMyEntry(){
     <span class="my-entry-text"><b>${me?`${escapeHtml(me)}的排班`:'我的排班'}</b><small>${escapeHtml(sub)}</small></span>
     <i class="ti ti-chevron-right"></i>`;
 }
-async function sharePersonPage(){
-  try{
-    if(navigator.share) await navigator.share({text:ppShare});
-    else { await navigator.clipboard.writeText(ppShare); showToast('已复制排班内容'); }
-  }catch(e){ if(e.name!=='AbortError') showToast('分享失败'); }
+// 右上角分享按钮：把当前人名、当前月份的排班导出成图片
+function exportPersonPage(){
+  if(!ppName){ openPersonPicker(true); return; }
+  doExportPerson(ppName, ppYear, ppMonth);
+  showToast('已导出排班图片');
 }
 window.addEventListener('popstate',()=>{ if(!history.state?.personPage){ closePersonPicker(); document.getElementById('personPage').classList.remove('open'); } });
 // 点首页的人名进入个人页（捕获阶段拦截，避免同时触发整行的编辑）
@@ -4163,6 +4177,9 @@ if(todayLabelEl){
   const on=nav.querySelector('.sunday-pill.active');
   if(on) nav.scrollLeft=on.offsetLeft-nav.offsetLeft-(nav.clientWidth-on.offsetWidth)/2;
   const key=toKey(d);
+  const tbDate=document.getElementById('topbarDate');
+  applyTopbarLogo();
+  if(tbDate) tbDate.textContent=`${now.getMonth()+1}月${now.getDate()}日 ${zhWeek[now.getDay()]}`;
   renderMyEntry();
   renderNotice(key);
   renderSermonPassages(key);
@@ -4882,20 +4899,16 @@ function doExportCustom(){
   renderExportTable(keys, titleStr, subStr, fname);
 }
 
-function doExportPerson(name){
+function doExportPerson(name, year=selectedSunday.getFullYear(), month=selectedSunday.getMonth()){
   if(!name) return;
-  const d=selectedSunday, year=d.getFullYear(), month=d.getMonth();
-  const prefix=`${year}-${String(month+1).padStart(2,'0')}-`;
-  // collect all shifts for this person in the current month
-  const results=[];
-  Object.entries(scheduleData).forEach(([key,shifts])=>{
-    if(!key.startsWith(prefix)) return;
-    (shifts||[]).forEach(s=>{
-      if(s.persons.some(p=>p.includes(name))){
-        const[,m,dd]=key.split('-');
-        results.push({key,date:`${parseInt(m)}月${parseInt(dd)}日`,role:s.role,shiftName:s.name,persons:s.persons});
-      }
-    });
+  const results=getPersonDuties(name,year,month).map(x=>{
+    const shift=(scheduleData[toKey(x.date)]||[]).find(s=>s.role===x.role);
+    return {
+      date:`${x.date.getMonth()+1}月${x.date.getDate()}日`,
+      role:x.role,
+      shiftName:(x.date.getDay()===0?'主日崇拜':'特别聚会')+(x.leave?'（已请假）':''),
+      persons:shift?shift.persons:[name],
+    };
   });
 
   const dpr=window.devicePixelRatio||1;
@@ -5565,6 +5578,8 @@ function openSettings() {
     if (isAdmin) fillGlobalNoticeSettingsInputs();
   }
   // 新增排班悬浮按钮开关：仅管理员可见，默认开启
+  const myToggle = document.getElementById('myEntryToggle');
+  if (myToggle) myToggle.checked = settings.myEntry !== false;
   const sfSec = document.getElementById('scheduleFabSection');
   if (sfSec) {
     sfSec.style.display = isAdmin ? '' : 'none';
@@ -7412,6 +7427,7 @@ async function handleChurchLogoSelect(input) {
     const url = await uploadChurchSiteImage(file, 'logo');
     churchSite.logoUrl = url;
     await syncRemoteField('church_site', churchSite);
+    applyTopbarLogo();
     if (preview) { preview.src = url; preview.style.opacity = '1'; }
     showToast('✅ Logo 已更新');
   } catch (e) {
@@ -7881,7 +7897,6 @@ saveUploadedSongs = async function() {
 
 // ── Boot ─────────────────────────────────────────────
 async function bootstrapApp() {
-  applyRandomLoaderVerse();
   loadBibleBookmarks();
   loadSermonPassages();
   loadSermonThemes();
@@ -7921,4 +7936,5 @@ async function bootstrapApp() {
   maybeShowGlobalNotice(); // 管理员的全局通知层级更高，会先显示，关闭后看到本周通知
 }
 
+setTimeout(hideAppLoader, 12000); // 网络卡住时不让骨架屏一直停留
 bootstrapApp().finally(hideAppLoader);
