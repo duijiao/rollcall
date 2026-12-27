@@ -33,6 +33,19 @@ function getHeaderSlogan() {
   return typeof t === 'string' ? t.trim() : DEFAULT_HEADER_SLOGAN;
 }
 // 把日期卡片的背景图、文字色调、标语应用到页面（render() 每次都会调用，重复调用是安全的）
+// 排班编辑页顶部卡片：与首页日期卡片使用同一张背景图和文字色调
+function applyWeekBannerStyle() {
+  const banner = document.getElementById('weekBanner');
+  if (!banner) return;
+  const url = getHeaderBgImage();
+  const bg = document.getElementById('weekBannerBg');
+  bg.style.backgroundImage = url ? cssUrl(url) : '';
+  // 背景层尺寸与首页卡片一致，裁切出来的画面才会和首页完全相同（首页卡片收起时用默认高度）
+  const card = document.getElementById('headerCard');
+  bg.style.height = (card && !card.classList.contains('collapsed') && card.offsetHeight ? card.offsetHeight : 306) + 'px';
+  banner.classList.toggle('has-bg', !!url);
+  banner.classList.toggle('tone-light', !!url && getHeaderTextTone() === 'light');
+}
 function applyHeaderCardStyle() {
   const card = document.getElementById('headerCard');
   if (!card) return;
@@ -47,6 +60,7 @@ function applyHeaderCardStyle() {
     slogan.innerHTML = lines.map(l => `<span>${escapeHtml(l)}</span>`).join('');
     slogan.style.display = lines.length ? '' : 'none';
   }
+  applyWeekBannerStyle();
 }
 
 // 取某个排班分类的自定义背景图 URL（没设置返回空字符串）
@@ -4206,6 +4220,7 @@ function showWeekEditor(mode,key,role){
   closeWeekPanels();
   renderEditDrawer();
   document.getElementById('editOverlay').classList.add('open');
+  if(!history.state?.weekEditor) history.pushState({weekEditor:true},'');
   document.getElementById('weekEditorBody').scrollTop=0;
   loadPinyinLib();
 }
@@ -4214,7 +4229,16 @@ function openEditDrawer(role,key){ if(!isAdmin)return; showWeekEditor('edit',key
 function closeEdit(){
   closeWeekPanels();
   document.getElementById('editOverlay').classList.remove('open');
+  if(history.state?.weekEditor) history.back(); // 去掉打开编辑页时加入的历史记录
 }
+// 手机返回键 / 侧滑返回：先关弹窗，再从编辑页退回上一级页面，不直接离开网站
+window.addEventListener('popstate',()=>{
+  if(!document.getElementById('editOverlay').classList.contains('open')) return;
+  const stay=()=>history.pushState({weekEditor:true},'');
+  if(document.getElementById('weekPanel').classList.contains('open')){ closeWeekPanels(); stay(); return; }
+  if(isWeekEditorDirty() && !confirm('排班有改动还没保存，确定要离开吗？')){ stay(); return; }
+  closeEdit();
+});
 function cancelWeekEditor(){
   if(isWeekEditorDirty() && !confirm('排班有改动还没保存，确定要离开吗？')) return;
   closeEdit();
@@ -4235,6 +4259,7 @@ function matchPersonKeyword(name){
 }
 
 function renderEditDrawer(){
+  applyWeekBannerStyle();
   const d=weekEditorDate(), roles=weekEditorRoles();
   const hasSaved=!!scheduleData[editKey]?.length;
   const zhDay=['日','一','二','三','四','五','六'][d.getDay()];
@@ -4279,7 +4304,7 @@ function renderEditDrawer(){
       <div class="role-section-head">
         <div class="role-section-badge"><i class="ti ${col.icon}"></i><span>${role}</span></div>
         <div class="we-count">${sel.size} / ${all.length} 人已选</div>
-        <button type="button" class="we-select-all" data-all ${shown.length?'':'disabled'}>${allOn?'取消全选':'全选'}</button>
+        <button type="button" class="we-select-all ${allOn?'all-on':''}" data-all ${shown.length?'':'disabled'}>${allOn?'取消全选':'全选'}</button>
       </div>
       <div class="people-grid">${chips}${addBtn}</div>`;
     c.appendChild(sec);
