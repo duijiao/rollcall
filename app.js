@@ -1453,6 +1453,21 @@ function updateSchedFab(){
   fab.classList.toggle('show', show);
 }
 function setScheduleFabEnabled(on){ settings.scheduleFab=on; saveSettings(); updateSchedFab(); }
+// 顶部日期卡片：左右滑动切换月份（日期条本身能横向滚动时不切换）
+(function(){
+  const card=document.getElementById('headerCard'); if(!card) return;
+  let x=0, y=0, skip=false;
+  card.addEventListener('touchstart',e=>{
+    const nav=document.getElementById('sundayNav');
+    x=e.touches[0].clientX; y=e.touches[0].clientY;
+    skip=nav.contains(e.target) && nav.scrollWidth>nav.clientWidth+2;
+  },{passive:true});
+  card.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-x, dy=e.changedTouches[0].clientY-y;
+    if(!skip && Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.5) shiftMonth(dx<0?1:-1);
+  },{passive:true});
+})();
+
 // ── Month picker ──────────────────────────────────────
 function openMonthPicker(){ pickerYear=(selectedSunday||new Date()).getFullYear(); renderPickerGrid(); document.getElementById('monthPickerOverlay').classList.add('open'); }
 function closeMonthPicker(e){ document.getElementById('monthPickerOverlay').classList.remove('open'); }
@@ -1473,14 +1488,20 @@ function renderNotice(key){
   const sec=document.getElementById('noticeSection');
   const d=selectedSunday, dateStr=`${d.getMonth()+1}月${d.getDate()}日（${getDateNavLabel(d)}）`;
   const data=getNoticeForKey(key);
+  const cur=getCurrentWeekSunday();
+  const title=cur && toKey(cur)===key ? '本周服侍' : '当周服侍';
+  const card=(label,value,icon,tone)=>`
+    <button type="button" class="ws-card ${tone}${!value||value==='（待上传）'?' pending':''}" onclick="openNoticeDetail('${key}','${dateStr}')">
+      <i class="ti ${icon}"></i>
+      <b>${escapeHtml(value==='（待上传）'?'待定':(value||'待定'))}</b>
+      <span>${label}</span>
+    </button>`;
   sec.innerHTML=`
-    <div class="leader-card" onclick="openNoticeDetail('${key}','${dateStr}')">
-      <div class="leader-avatar"><i class="ti ti-user"></i></div>
-      <div class="leader-info">
-        <div class="leader-info-top"><i class="ti ti-pray leader-crown"></i><span class="leader-info-label">本周祷告</span></div>
-        <div class="leader-name">${escapeHtml(data.prayer)}</div>
-      </div>
-      <button class="leader-detail-btn" onclick="event.stopPropagation();openNoticeDetail('${key}','${dateStr}')">查看详情</button>
+    <div class="ws-head"><div class="schedule-section-label">${title}</div></div>
+    <div class="ws-cards">
+      ${card('主理',data.leader,'ti-microphone','leader')}
+      ${card('证道',data.sermon,'ti-book','sermon')}
+      ${card('祷告',data.prayer,'ti-pray','prayer')}
     </div>`;
 }
 const LS_WEEKLY_NOTICE_SHOWN='churchWeeklyNoticeShown';
@@ -3955,6 +3976,8 @@ if(todayLabelEl){
   if(lbl) lbl.innerHTML=`${month+1}月${d.getDate()}日&nbsp;<span>${getDateNavLabel(d)}</span>`;
   const scheduleLabel=document.getElementById('scheduleSectionLabel');
   if(scheduleLabel) scheduleLabel.textContent=getRelativeWeekSectionTitle(d,'排班');
+  document.getElementById('hc3Day').textContent=d.getDate();
+  document.getElementById('hc3Month').textContent=`${month+1}月`;
   // 日期导航条：本月所有主日 + 本月所有特别聚会日期，按日期先后排列
   const nav=document.getElementById('sundayNav'); nav.innerHTML='';
   sundays.forEach(s=>{
@@ -5242,8 +5265,9 @@ let settings = {
   primaryColor: '#1D9E75',
   a11yMode: false,
   sectionOrder: ['notice', 'topCards', 'schedule'],
-  sectionVisible: { notice: false, topCards: false, schedule: true },
+  sectionVisible: { notice: true, topCards: false, schedule: true },
   homeHiddenDefault: true,
+  noticeDefaultOn: true,
   watchNames: [],
 };
 
@@ -5256,6 +5280,10 @@ function loadSettings() {
       // 旧版保存过的设置：升级后先默认隐藏一次通知、诗歌与证道（之后仍可在「设置」里打开）
       if (!parsed.homeHiddenDefault) {
         settings.sectionVisible = { ...settings.sectionVisible, notice: false, topCards: false };
+      }
+      // 本周服侍板块改为默认显示：旧设置升级时打开一次，之后仍可在「设置」里关闭
+      if (!parsed.noticeDefaultOn) {
+        settings.sectionVisible = { ...settings.sectionVisible, notice: true };
       }
       // ensure all keys present
       SECTIONS_CONFIG.forEach(s => {
@@ -7725,7 +7753,6 @@ async function bootstrapApp() {
   checkSundayReminder();
   checkSaturdayReminder();
   checkSongShareLinkFromUrl();
-  maybeShowWeeklyNotice();
   maybeShowGlobalNotice(); // 管理员的全局通知层级更高，会先显示，关闭后看到本周通知
 }
 

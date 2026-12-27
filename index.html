@@ -19,7 +19,7 @@
 <meta property="og:description" id="metaOgDescTag" content="敬拜排班表2.0与诗歌库">
 <meta property="og:image" id="metaOgImageTag" content="https://duijiao.github.io/schedule/1788092041022.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-<link rel="stylesheet" href="styles.css?v=20261226l">
+<link rel="stylesheet" href="styles.css?v=20261227a">
 </head>
 <body class="app-loading">
 <div class="app-loader" id="appLoader" aria-live="polite" aria-label="页面加载中">
@@ -99,8 +99,10 @@
 <div class="app-topbar-spacer"></div>
 
 <!-- ── Header ────────────────────────────────────────── -->
-<div class="header-card" id="headerCard">
-  <div class="header-card-bg" id="headerCardBg" aria-hidden="true"></div>
+<div class="header-card hc3" id="headerCard">
+<button type="button" class="hc3-tab" onclick="goToday()"><i class="ti ti-calendar-event"></i>今天</button>
+<button type="button" class="hc3-date" onclick="openMonthPicker()" title="选择月份"><b id="hc3Day"></b><span id="hc3Month"></span></button>
+<div class="header-card-bg" id="headerCardBg" aria-hidden="true"></div>
   <div class="date-info-card">
     <div class="header-card-deco" aria-hidden="true"><img src="https://raw.githubusercontent.com/duijiao/schedule/6491a5d0398a45434e4b0cbef066ec70df3dabe9/time.png" alt=""></div>
     <div class="header-slogan" id="hdrSlogan" aria-hidden="true"></div>
@@ -1448,6 +1450,6 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=20261226l"></script>
+<script src="app.js?v=20261227a"></script>
 </body>
 </html>
