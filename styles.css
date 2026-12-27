@@ -3218,7 +3218,8 @@ body.a11y-mode .np-lyrics-preview { font-size: 17px; }
 .ms-bottom-item:active i { background: var(--primary-light); color: var(--primary); }
 
 /* ── 全屏排班编辑页 ───────────────────────────────── */
-#editOverlay { background: #f2f3f5; align-items: stretch; }
+#editOverlay:not(.single) { background: #f2f3f5; align-items: stretch; }
+#editOverlay.single .we-page, #editOverlay:not(.single) #roleDrawer { display: none; }
 .we-page {
   position: relative; display: flex; flex-direction: column;
   width: 100%; max-width: 480px; height: 100vh; height: 100dvh;
@@ -3273,13 +3274,13 @@ body.a11y-mode .np-lyrics-preview { font-size: 17px; }
   background: var(--bg-subtle); color: var(--text-2); font-size: 14px; font-family: inherit; cursor: pointer;
 }
 .we-filter.active { background: var(--primary-light); color: var(--primary); }
-#editOverlay .role-section {
+#editOverlay .we-page .role-section {
   padding: 10px; border-radius: 16px; margin-bottom: 12px;
   background: color-mix(in srgb, var(--role-color) 8%, #fff);
 }
-#editOverlay .role-section-head { margin-bottom: 10px; }
-#editOverlay .role-section-badge { padding: 0; gap: 8px; font-size: 16px; font-weight: 700; color: var(--text-1); }
-#editOverlay .role-section-badge i {
+#editOverlay .we-page .role-section-head { margin-bottom: 10px; }
+#editOverlay .we-page .role-section-badge { padding: 0; gap: 8px; font-size: 16px; font-weight: 700; color: var(--text-1); }
+#editOverlay .we-page .role-section-badge i {
   width: 32px; height: 32px; border-radius: 50%; background: var(--role-color); color: #fff;
   display: flex; align-items: center; justify-content: center; font-size: 17px;
 }
@@ -3290,20 +3291,20 @@ body.a11y-mode .np-lyrics-preview { font-size: 17px; }
 }
 .we-select-all.all-on { background: var(--role-color); border-color: var(--role-color); color: #fff; }
 .we-select-all:disabled { opacity: 0.4; }
-#editOverlay .people-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 6px; margin: 0; }
+#editOverlay .we-page .people-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 6px; margin: 0; }
 .we-chip-wrap { position: relative; min-width: 0; }
-#editOverlay .person-chip, .we-add-chip {
+#editOverlay .we-page .person-chip, .we-add-chip {
   width: 100%; min-width: 0; height: 38px; display: flex; align-items: center; justify-content: center; gap: 2px;
   padding: 0 4px; border-radius: 999px; font-size: 14px; font-family: inherit; cursor: pointer;
 }
-#editOverlay .person-chip:not(.selected):hover { border-color: rgba(0,0,0,0.18); color: var(--text-2); }
+#editOverlay .we-page .person-chip:not(.selected):hover { border-color: rgba(0,0,0,0.18); color: var(--text-2); }
 .we-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .we-add-chip { border: 1.5px dashed var(--role-color); background: none; color: var(--role-color); }
 .we-chip-del {
   position: absolute; top: -5px; right: -3px; width: 20px; height: 20px; border-radius: 50%;
   border: 1.5px solid #fff; background: #e74c3c; color: #fff; font-size: 13px; line-height: 1; cursor: pointer;
 }
-#editOverlay .sm-suggest-card { margin-top: 10px; }
+#editOverlay .we-page .sm-suggest-card { margin-top: 10px; }
 .we-empty { padding: 40px 0; text-align: center; font-size: 14px; color: var(--text-3); }
 .we-footer {
   display: flex; gap: 10px; flex-shrink: 0; background: #fff; border-top: 1px solid var(--border-soft);
@@ -3335,9 +3336,45 @@ body.a11y-mode .np-lyrics-preview { font-size: 17px; }
 .we-option.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
 .we-month-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: 700; }
 .we-month-row button { width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--bg-subtle); cursor: pointer; }
-body.a11y-mode #editOverlay .people-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-body.a11y-mode #editOverlay .person-chip { font-size: 16px; height: 44px; }
-@media (max-width: 359px) { #editOverlay .people-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+body.a11y-mode #editOverlay .we-page .people-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body.a11y-mode #editOverlay .we-page .person-chip { font-size: 16px; height: 44px; }
+@media (max-width: 359px) { #editOverlay .we-page .people-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* 编辑页打开时隐藏「服侍匹配」悬浮按钮，避免挡住人名和底部按钮 */
-body:has(#editOverlay.open) #serviceMatchRoot { display: none; }
-#editOverlay .role-section[data-role="主领"] { --role-color: var(--primary) !important; }
+body:has(#editOverlay.open:not(.single)) #serviceMatchRoot { display: none; }
+#editOverlay .we-page .role-section[data-role="主领"] { --role-color: var(--primary) !important; }
+
+/* ── 首页：排班区去掉外层卡片 ─────────────────────── */
+.schedule-plain { margin-bottom: 1rem; }
+.schedule-export-btn {
+  display: flex; align-items: center; gap: 5px; padding: 5px 12px; border: none; border-radius: 8px;
+  background: var(--primary); color: #fff; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+}
+.schedule-export-btn i { font-size: 14px; }
+/* ── 列表视图 ─────────────────────────────────────── */
+.sl-card { background: #fff; border-radius: 18px; padding: 6px 10px 10px; box-shadow: var(--shadow-sm); }
+.sl-head {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 4px 12px; border: none; background: none; font-family: inherit; cursor: pointer; text-align: left;
+}
+.sl-date { font-size: 16px; font-weight: 700; color: var(--text-1); }
+.sl-total { display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+.sl-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; background: #f8f9fb; }
+.sl-row + .sl-row { margin-top: 8px; }
+.sl-row.editable { cursor: pointer; }
+.sl-icon {
+  width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--sl-color); color: #fff; font-size: 18px;
+}
+.sl-role { min-width: 2.2em; flex-shrink: 0; font-size: 15px; font-weight: 700; color: var(--text-1); white-space: nowrap; }
+.sl-num {
+  flex-shrink: 0; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-1);
+  background: color-mix(in srgb, var(--sl-color) 15%, #fff);
+}
+.sl-names { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; font-size: 14px; color: var(--text-1); line-height: 1.6; }
+.sl-dot { font-style: normal; color: var(--text-3); }
+.sl-leave s { opacity: 0.55; }
+.sl-leave em { font-style: normal; font-size: 10px; margin-left: 3px; padding: 0 5px; border-radius: 999px; background: #fcebeb; color: #a32d2d; }
+/* ── 本周通知：居中弹窗 ───────────────────────────── */
+.modal-overlay.center-popup { align-items: center; padding: 24px; z-index: 420; }
+.center-popup .notice-detail { border-radius: 22px; max-width: 400px; max-height: 85vh; overflow-y: auto; padding-bottom: 20px; }
+.center-popup .picker-handle { display: none; }

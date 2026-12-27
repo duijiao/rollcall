@@ -1233,17 +1233,6 @@ function syncFullscreenBody(html){
     applyBibleFontSize();
   }
 }
-function toggleScheduleSection(){
-  scheduleCollapsed=!scheduleCollapsed;
-  updateScheduleCollapseUI();
-}
-function updateScheduleCollapseUI(){
-  const body=document.getElementById('scheduleBody'), btn=document.getElementById('scheduleToggleBtn'), txt=document.getElementById('scheduleToggleText');
-  if(!body||!btn||!txt) return;
-  body.classList.toggle('collapsed',scheduleCollapsed);
-  btn.classList.toggle('collapsed',scheduleCollapsed);
-  txt.textContent=scheduleCollapsed?'展开':'收起';
-}
 function getInitials(n){ if(!n)return'?'; const t=n.trim(); return /[a-zA-Z]/.test(t[0])?t.slice(0,2).toUpperCase():t.slice(0,1); }
 function getSundaysOfMonth(y,m){ const d=new Date(y,m,1),r=[]; while(d.getMonth()===m){if(d.getDay()===0)r.push(new Date(d));d.setDate(d.getDate()+1);}return r; }
 function toKey(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
@@ -1360,7 +1349,7 @@ function describeMonthDates(y,m){
 }
 
 // ── State ─────────────────────────────────────────────
-let selectedSunday=null, pickerYear=new Date().getFullYear(), headerCollapsed=false, scheduleCollapsed=false, isAdmin=false, viewMode='card';
+let selectedSunday=null, pickerYear=new Date().getFullYear(), headerCollapsed=false, isAdmin=false, viewMode='card';
 
 // ── View mode toggle ──────────────────────────────────
 function setViewMode(mode){
@@ -1450,7 +1439,6 @@ function updateAdminUI(){
   const tb=document.getElementById('topbarAdminBadge'); if(tb) tb.style.display=isAdmin?'flex':'none';
   const gb=document.getElementById('topbarGuestBadge'); if(gb) gb.style.display=isAdmin?'none':'flex';
   const b=document.getElementById('addShiftBtn'); if(b) b.style.display=isAdmin?'flex':'none';
-  const me=document.getElementById('adminMonthlyEditBtn'); if(me) me.style.display=isAdmin?'flex':'none';
   const me2=document.getElementById('addShiftMonthlyBtn'); if(me2) me2.style.display=isAdmin?'flex':'none';
   document.querySelectorAll('.upload-song-btn').forEach(el=>el.classList.toggle('show',isAdmin));
   if (songLibDetailCurrent) renderSongLibLrc();
@@ -1489,21 +1477,32 @@ function renderNotice(key){
       <button class="leader-detail-btn" onclick="event.stopPropagation();openNoticeDetail('${key}','${dateStr}')">查看详情</button>
     </div>`;
 }
+const LS_WEEKLY_NOTICE_SHOWN='churchWeeklyNoticeShown';
+// 每天第一次进入网站时，居中弹出本周通知
+function maybeShowWeeklyNotice(){
+  if(location.search) return; // 通过分享链接打开时不打扰
+  try {
+    if(localStorage.getItem(LS_WEEKLY_NOTICE_SHOWN)===todayDateKey()) return;
+    localStorage.setItem(LS_WEEKLY_NOTICE_SHOWN,todayDateKey());
+  } catch(e) {}
+  const d=getCurrentWeekSunday();
+  openNoticeDetail(toKey(d),`${d.getMonth()+1}月${d.getDate()}日（${getDateNavLabel(d)}）`);
+}
 function openNoticeDetail(key,dateStr){
   const data=getNoticeForKey(key);
   document.getElementById('noticeDetailTitle').textContent=`本周通知 · ${dateStr}`;
   document.getElementById('noticeDetailBody').innerHTML=`
     <div class="notice-detail-row">
       <div class="nd-icon" style="background:#FAECE7"><i class="ti ti-microphone" style="color:#993C1D"></i></div>
-      <div><div class="nd-label">主理</div><div class="nd-value">${data.leader}</div></div>
+      <div><div class="nd-label">主理</div><div class="nd-value">${escapeHtml(data.leader)}</div></div>
     </div>
     <div class="notice-detail-row">
       <div class="nd-icon" style="background:#B5D4F4"><i class="ti ti-book" style="color:#185FA5"></i></div>
-      <div><div class="nd-label">证道</div><div class="nd-value">${data.sermon}</div></div>
+      <div><div class="nd-label">证道</div><div class="nd-value">${escapeHtml(data.sermon)}</div></div>
     </div>
     <div class="notice-detail-row">
       <div class="nd-icon" style="background:#C0DD97"><i class="ti ti-pray" style="color:#3B6D11"></i></div>
-      <div><div class="nd-label">祷告</div><div class="nd-value">${data.prayer}</div></div>
+      <div><div class="nd-label">祷告</div><div class="nd-value">${escapeHtml(data.prayer)}</div></div>
     </div>`;
   document.getElementById('noticeDetailOverlay').classList.add('open');
 }
@@ -3899,26 +3898,34 @@ function renderShifts(key){
     });
     list.appendChild(wrap);
   } else {
-    shifts.forEach((s,i)=>{
-      const isFirst=i===0;
-      const col=roleColors[s.role]||{bg:'#ddd',text:'#444',badgeBg:'#888',badgeText:'#fff',icon:'ti-user'};
-      const row=document.createElement('div'); row.className='role-row';
-      const leaveSet=new Set(Array.isArray(s.leavePersons)?s.leavePersons:[]);
-      const personsHtml=s.persons.map(p=>{
-        const ab=isFirst?'rgba(255,255,255,0.28)':col.bg, at=isFirst?'#fff':col.text;
-        const onLeave=leaveSet.has(p);
-        const leaveTag=onLeave?'<span class="person-leave-tag"><i class="ti ti-calendar-off"></i>请假</span>':'';
-        return `<div class="person${onLeave?' person-on-leave':''}"><div class="avatar" style="background:${ab};color:${at}">${getInitials(p)}</div><span class="person-name">${escapeHtml(p)}</span>${leaveTag}</div>`;
-      }).join('');
-      const ec=isAdmin?' editable':'';
-      const ea=isAdmin?`title="点击修改" onclick="openEditDrawer('${s.role}','${key}')"`:'';
-      const mb=isAdmin?`<button class="more-btn" onclick="event.stopPropagation();openEditDrawer('${s.role}','${key}')">✎</button>`:`<button class="more-btn">···</button>`;
-      row.innerHTML=`
-        <div class="role-label"><div class="role-badge" style="background:${col.badgeBg}"><i class="ti ${col.icon} role-icon" style="color:${col.badgeText}"></i><span class="role-text" style="color:${col.badgeText}">${s.role}</span></div></div>
-        <div class="shift-card${ec} ${isFirst?'active-card':''}" ${ea}>${mb}<div class="shift-name">${s.name}</div><div class="persons">${personsHtml}</div></div>`;
-      list.appendChild(row);
-    });
+    list.appendChild(buildScheduleListCard(key,shifts));
   }
+}
+const LIST_ROLE_COLORS={'主领':'#ee7b2d','伴唱':'#4287e0','键盘':'#de5078','吉他':'#d89614','贝斯':'#4c9a4a','鼓':'#7d6bd6','教歌':'#1f9aa5'};
+function buildScheduleListCard(key,shifts){
+  const d=new Date(key+'T00:00:00');
+  const total=new Set(shifts.flatMap(s=>s.persons)).size;
+  const card=document.createElement('div'); card.className='sl-card';
+  const rows=shifts.map(s=>{
+    const col=roleColors[s.role]||{icon:'ti-user'};
+    const leaveSet=new Set(Array.isArray(s.leavePersons)?s.leavePersons:[]);
+    const names=s.persons.map(p=>leaveSet.has(p)
+      ?`<span class="sl-leave"><s>${escapeHtml(p)}</s><em>请假</em></span>`
+      :`<span>${escapeHtml(p)}</span>`).join('<i class="sl-dot">·</i>');
+    const edit=isAdmin?`title="点击修改" onclick="openEditDrawer('${s.role}','${key}')"`:'';
+    return `<div class="sl-row${isAdmin?' editable':''}" style="--sl-color:${LIST_ROLE_COLORS[s.role]||'#888'}" ${edit}>
+      <span class="sl-icon"><i class="ti ${col.icon}"></i></span>
+      <span class="sl-role">${escapeHtml(s.role)}</span>
+      <span class="sl-num">${s.persons.length}人</span>
+      <div class="sl-names">${names}</div>
+    </div>`;
+  }).join('');
+  card.innerHTML=`
+    <button type="button" class="sl-head" onclick="openMonthOverview()" title="查看本月所有排班">
+      <span class="sl-date">${d.getMonth()+1}月${d.getDate()}日（${d.getDay()===0?'主日':escapeHtml(getDateNavLabel(d))}）</span>
+      <span class="sl-total">共 ${total} 人<i class="ti ti-chevron-right"></i></span>
+    </button>${rows}`;
+  return card;
 }
 function render(){
   const d=selectedSunday, year=d.getFullYear(), month=d.getMonth();
@@ -4211,12 +4218,17 @@ function serializeEditSelections(){
 function isWeekEditorDirty(){ return serializeEditSelections()!==weekEditor.snapshot; }
 function showWeekEditor(mode,key,role){
   editMode=mode; editKey=key; editRole=role;
+  // 单个岗位用原来的弹窗，按周排班用全屏页面；两者共用同一个人员列表容器
+  const single=mode==='edit';
+  document.getElementById('editOverlay').classList.toggle('single',single);
+  document.getElementById(single?'roleDrawerSlot':'weekRolesSlot').appendChild(document.getElementById('editRoleSections'));
   Object.assign(weekEditor,{tab:'all',keyword:'',roleFilter:'',manage:false});
   loadEditSelections();
   document.getElementById('weekSearch').value='';
   closeWeekPanels();
   renderEditDrawer();
   document.getElementById('editOverlay').classList.add('open');
+  if(single){ document.getElementById('roleDrawer').scrollTop=0; return; }
   if(!history.state?.weekEditor) history.pushState({weekEditor:true},'');
   document.getElementById('weekEditorBody').scrollTop=0;
   loadPinyinLib();
@@ -4230,7 +4242,7 @@ function closeEdit(){
 }
 // 手机返回键 / 侧滑返回：先关弹窗，再从编辑页退回上一级页面，不直接离开网站
 window.addEventListener('popstate',()=>{
-  if(!document.getElementById('editOverlay').classList.contains('open')) return;
+  if(editMode==='edit' || !document.getElementById('editOverlay').classList.contains('open')) return;
   const stay=()=>history.pushState({weekEditor:true},'');
   if(document.getElementById('weekPanel').classList.contains('open')){ closeWeekPanels(); stay(); return; }
   if(isWeekEditorDirty() && !confirm('排班有改动还没保存，确定要离开吗？')){ stay(); return; }
@@ -4255,7 +4267,28 @@ function matchPersonKeyword(name){
   return !!(window.pinyinPro && window.pinyinPro.match(name,kw));
 }
 
+// 单个岗位修改弹窗（保持原样）
+function renderRoleDrawer(){
+  const d=weekEditorDate(), role=editRole;
+  document.getElementById('roleDrawerTitle').textContent=`修改「${role}」安排`;
+  document.getElementById('roleDrawerSub').textContent=`${d.getMonth()+1}月${d.getDate()}日（${getDateNavLabel(d)}）`;
+  const col=roleColors[role]||{badgeBg:'#888',badgeText:'#fff',icon:'ti-user'};
+  const sel=editSelections[role]||new Set();
+  const chips=getRolePeople(role, customPeople[role]||[]).map(p=>{
+    const roleCode=encodeURIComponent(role), nameCode=encodeURIComponent(p);
+    return `<button class="person-chip ${sel.has(p)?'selected':''} custom-chip" data-name="${escapeHtml(p)}" onclick="togglePersonByCode('${roleCode}','${nameCode}')">
+      <i class="ti ti-check chip-check"></i>${escapeHtml(p)}<span class="chip-remove" onclick="event.stopPropagation();removePersonByCode('${roleCode}','${nameCode}')">×</span></button>`;
+  }).join('');
+  document.getElementById('editRoleSections').innerHTML=`<div class="role-section">
+    <div class="role-section-head"><div class="role-section-badge" style="background:${col.badgeBg}"><i class="ti ${col.icon}" style="color:${col.badgeText}"></i><span style="color:${col.badgeText}">${role}</span></div></div>
+    <div class="people-grid" id="grid-${role}">${chips}</div>
+    <div class="add-person-row">
+      <input class="add-person-input" id="inp-${role}" placeholder="手动输入人名" onkeydown="if(event.key==='Enter')addCustomPerson('${role}')">
+      <button class="add-person-btn" onclick="addCustomPerson('${role}')">添加</button>
+    </div></div>`;
+}
 function renderEditDrawer(){
+  if(editMode==='edit') return renderRoleDrawer();
   applyWeekBannerStyle();
   const d=weekEditorDate(), roles=weekEditorRoles();
   const hasSaved=!!scheduleData[editKey]?.length;
@@ -4444,7 +4477,8 @@ function togglePerson(role,name){
     const conflictRole=findPersonConflictRole(role,name);
     if(conflictRole) showToast(`⚠️ ${name} 本周已在「${conflictRole}」岗位，请确认是否重复安排`, 3500);
   }
-  renderEditDrawer();
+  if(editMode!=='edit') return renderEditDrawer();
+  document.querySelectorAll(`#grid-${role} .person-chip`).forEach(btn=>btn.classList.toggle('selected',sel.has(btn.dataset.name)));
 }
 function addCustomPerson(role){
   const inp=document.getElementById(`inp-${role}`);
@@ -5304,7 +5338,8 @@ let settings = {
   primaryColor: '#1D9E75',
   a11yMode: false,
   sectionOrder: ['notice', 'topCards', 'schedule'],
-  sectionVisible: { notice: true, topCards: true, schedule: true },
+  sectionVisible: { notice: false, topCards: false, schedule: true },
+  homeHiddenDefault: true,
   watchNames: [],
 };
 
@@ -5314,6 +5349,10 @@ function loadSettings() {
     if (saved) {
       const parsed = JSON.parse(saved);
       settings = Object.assign(settings, parsed);
+      // 旧版保存过的设置：升级后先默认隐藏一次通知、诗歌与证道（之后仍可在「设置」里打开）
+      if (!parsed.homeHiddenDefault) {
+        settings.sectionVisible = { ...settings.sectionVisible, notice: false, topCards: false };
+      }
       // ensure all keys present
       SECTIONS_CONFIG.forEach(s => {
         if (settings.sectionVisible[s.key] === undefined) settings.sectionVisible[s.key] = true;
@@ -7785,7 +7824,8 @@ async function bootstrapApp() {
   checkSundayReminder();
   checkSaturdayReminder();
   checkSongShareLinkFromUrl();
-  maybeShowGlobalNotice();
+  maybeShowWeeklyNotice();
+  maybeShowGlobalNotice(); // 管理员的全局通知层级更高，会先显示，关闭后看到本周通知
 }
 
 bootstrapApp().finally(hideAppLoader);
