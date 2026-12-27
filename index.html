@@ -13,15 +13,14 @@
 </style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title id="pageTitleTag">教会管理系统</title>
-<meta name="description" id="metaDescTag" content="教会敬拜排班与诗歌库">
+<title id="pageTitleTag">巴西华人基督教会-敬拜排班表</title>
+<meta name="description" id="metaDescTag" content="巴西华人基督教会敬拜排班与诗歌库">
 <meta property="og:title" id="metaOgTitleTag" content="敬拜排班表">
-<meta property="og:description" id="metaOgDescTag" content="教会敬拜排班与诗歌库">
-<meta property="og:image" id="metaOgImageTag" content="">
+<meta property="og:description" id="metaOgDescTag" content="巴西华人基督教会敬拜排班与诗歌库">
+<meta property="og:image" id="metaOgImageTag" content="https://duijiao.github.io/schedule/1788092041022.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
 <link rel="stylesheet" href="service-match.css">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="church-admin.css">
 </head>
 <body class="app-loading">
 <div class="app-loader" id="appLoader" aria-live="polite" aria-label="页面加载中">
@@ -63,7 +62,7 @@
         <i class="ti ti-search"></i><span class="tb-btn-label">搜索</span>
       </button>
       <!-- Song library entry now sits in the primary top bar for quick access -->
-      <button class="songlib-entry-btn" id="songLibEntryBtn" onclick="openSongLibrary()" title="诗歌库" aria-label="诗歌库">
+      <button class="songlib-entry-btn" id="songLibEntryBtn" onclick="window.open('https://duijiao.github.io/songlib/','_blank','noopener')" title="诗歌库" aria-label="诗歌库">
         <i class="ti ti-music"></i><span class="tb-btn-label">诗歌库</span>
       </button>
       <!-- Logged-in state: leave approval lives inside the admin dropdown menu -->
@@ -196,16 +195,43 @@
   </div>
 </div>
 
-<div class="modal-overlay" id="editOverlay" onclick="closeEdit(event)">
-  <div class="edit-drawer" onclick="event.stopPropagation()">
-    <div class="picker-handle"></div>
-    <div class="drawer-title" id="editDrawerTitle"></div>
-    <div class="drawer-sub" id="editDrawerSub"></div>
-    <div id="editRoleSections"></div>
-    <div class="drawer-actions">
-      <button class="btn-cancel" onclick="closeEdit()">取消</button>
-      <button class="btn-save" onclick="saveEdit()">保存</button>
+<div class="modal-overlay" id="editOverlay">
+  <div class="we-page">
+    <header class="we-header">
+      <button type="button" class="we-icon-btn" onclick="cancelWeekEditor()" aria-label="返回"><i class="ti ti-chevron-left"></i></button>
+      <h2 id="editDrawerTitle">新增排班</h2>
+      <button type="button" class="we-icon-btn" onclick="openWeekDatePicker()" aria-label="选择日期"><i class="ti ti-calendar-month"></i></button>
+    </header>
+    <div class="we-body" id="weekEditorBody">
+      <div class="we-banner">
+        <i class="ti ti-calendar-event we-banner-icon"></i>
+        <div>
+          <div class="we-banner-date" id="weekEditorDateText"></div>
+          <div class="we-banner-sub" id="editDrawerSub"></div>
+        </div>
+        <svg class="we-banner-art" viewBox="0 0 170 90" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+          <circle cx="112" cy="40" r="34" fill="#ffefc2" opacity=".55"/>
+          <path d="M108 18h8v14h13v8h-13v36h-8V40H95v-8h13z" fill="#b8935a"/>
+          <path d="M0 90Q55 66 112 72T170 62V90Z" fill="#a9c98f"/>
+          <path d="M40 90Q100 74 170 80V90Z" fill="#86b374"/>
+        </svg>
+      </div>
+      <div class="we-tabs">
+        <button type="button" class="we-tab" data-tab="all" onclick="setWeekTab('all')"><i class="ti ti-users"></i><span>全部人员 (<span id="weekAllCount">0</span>)</span></button>
+        <button type="button" class="we-tab" data-tab="selected" onclick="setWeekTab('selected')"><i class="ti ti-check"></i><span>已选人员 (<span id="weekSelectedCount">0</span>)</span></button>
+      </div>
+      <div class="we-search-row">
+        <label class="we-search"><i class="ti ti-search"></i><input id="weekSearch" type="search" placeholder="搜索姓名或拼音" autocomplete="off" oninput="onWeekSearch(this.value)"></label>
+        <button type="button" class="we-filter" id="weekFilterBtn" onclick="openWeekFilter()"><i class="ti ti-filter"></i><span id="weekFilterText">筛选</span><i class="ti ti-chevron-down"></i></button>
+      </div>
+      <div id="editRoleSections" onclick="onWeekRolesClick(event)"></div>
     </div>
+    <footer class="we-footer">
+      <button type="button" class="we-copy" onclick="copyLastWeek()"><i class="ti ti-copy"></i>复制上周</button>
+      <button type="button" class="btn-cancel" onclick="cancelWeekEditor()">取消</button>
+      <button type="button" class="btn-save" onclick="saveEdit()">保存</button>
+    </footer>
+    <div class="we-panel" id="weekPanel" onclick="if(event.target===this)closeWeekPanels()"></div>
   </div>
 </div>
 
@@ -1444,14 +1470,12 @@
 </div>
 <canvas id="exportCanvas"></canvas>
 <div id="serviceMatchRoot"></div>
-<div id="churchAdminRoot"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
-<script src="church-admin.js"></script>
 <script src="service-match-data.js"></script>
 <script src="service-match.js"></script>
 </body>
