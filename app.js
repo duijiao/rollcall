@@ -1447,23 +1447,12 @@ function updateAdminUI(){
 }
 
 // ── 新增排班悬浮按钮 ──────────────────────────────────
-function toggleSchedFab(open){
-  const fab=document.getElementById('schedFab'); if(!fab) return;
-  const next=fab.classList.toggle('open', open);
-  document.getElementById('schedFabBtn').setAttribute('aria-expanded', String(next));
-  document.getElementById('schedFabIcon').className='ti '+(next?'ti-x':'ti-calendar-plus');
-}
-function runSchedFab(action){ toggleSchedFab(false); action(); }
 function updateSchedFab(){
   const fab=document.getElementById('schedFab'); if(!fab) return;
   const show=isAdmin && settings.scheduleFab!==false;
   fab.classList.toggle('show', show);
-  if(!show) toggleSchedFab(false);
 }
 function setScheduleFabEnabled(on){ settings.scheduleFab=on; saveSettings(); updateSchedFab(); }
-document.addEventListener('click', e=>{ if(!e.target.closest('#schedFab')) toggleSchedFab(false); });
-document.addEventListener('keydown', e=>{ if(e.key==='Escape') toggleSchedFab(false); });
-
 // ── Month picker ──────────────────────────────────────
 function openMonthPicker(){ pickerYear=(selectedSunday||new Date()).getFullYear(); renderPickerGrid(); document.getElementById('monthPickerOverlay').classList.add('open'); }
 function closeMonthPicker(e){ document.getElementById('monthPickerOverlay').classList.remove('open'); }
@@ -4254,6 +4243,7 @@ function openEditDrawer(role,key){ if(!isAdmin)return; showWeekEditor('edit',key
 function closeEdit(){
   closeWeekPanels();
   document.getElementById('editOverlay').classList.remove('open');
+  if(isMonthPageOpen()) renderMonthlyEditor();
   if(history.state?.weekEditor) history.back(); // 去掉打开编辑页时加入的历史记录
 }
 // 手机返回键 / 侧滑返回：先关弹窗，再从编辑页退回上一级页面，不直接离开网站
@@ -4856,93 +4846,44 @@ function updateBackToTodayFab(){
   if(btn) btn.textContent = getRelativeWeekLabel(new Date(selectedSunday));
 }
 // ── Month overview (view all Sundays' shifts at once) ──
-function openMonthOverview(){
-  const d=selectedSunday||new Date();
-  renderMonthOverview(d.getFullYear(), d.getMonth());
-  document.getElementById('monthOverviewOverlay').classList.add('open');
-}
-function closeMonthOverview(e){
-  if(!e || e.target===document.getElementById('monthOverviewOverlay'))
-    document.getElementById('monthOverviewOverlay').classList.remove('open');
-}
-function jumpToMonthOverviewWeek(y,m,dt){
-  selectedSunday=new Date(y,m,dt);
-  document.getElementById('monthOverviewOverlay').classList.remove('open');
-  updateAdminUI();
-  render();
-}
-function renderMonthOverview(year, month){
-  const sundays=getAllScheduleDatesOfMonth(year, month);
-  const list=document.getElementById('monthOverviewList');
-  const title=document.getElementById('monthOverviewTitle');
-  const sub=document.getElementById('monthOverviewSub');
-  title.textContent=`📅 ${year}年${ZH_MONTHS[month]}月排班总览`;
-  sub.textContent=`本月共 ${describeMonthDates(year, month)} · 点击日期可跳转查看`;
-  if(!sundays.length){
-    list.innerHTML=`<div class="leave-list-empty"><i class="ti ti-calendar-off"></i>该月没有排班日期</div>`;
-    return;
-  }
-  list.innerHTML=sundays.map(s=>{
-    const key=toKey(s);
-    const shifts=scheduleData[key]||[];
-    const preacher=getSermonForKey(key).trim();
-    const dateLabel=`${month+1}月${s.getDate()}日`;
-    const isCur=selectedSunday && s.toDateString()===selectedSunday.toDateString();
-
-    const itemsHtml=shifts.length
-      ? shifts.map(sh=>{
-          const c=roleColors[sh.role]||{badgeBg:'#888',badgeText:'#fff',icon:'ti-user'};
-          const leaveSet=new Set(Array.isArray(sh.leavePersons)?sh.leavePersons:[]);
-          const personsHtml=sh.persons.map(p=>
-            leaveSet.has(p)
-              ? `<span style="text-decoration:line-through;color:#bbb">${escapeHtml(p)}</span>`
-              : escapeHtml(p)
-          ).join(' / ');
-          return `<div class="leave-list-item" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-left:none;border-radius:14px">
-            <div style="width:42px;height:42px;border-radius:12px;background:${c.badgeBg};display:flex;align-items:center;justify-content:center;flex-shrink:0">
-              <i class="ti ${c.icon}" style="color:${c.badgeText};font-size:20px"></i>
-            </div>
-            <div style="flex:1;min-width:0">
-              <div style="font-size:12px;color:#aaa;margin-bottom:3px">${escapeHtml(sh.role)}</div>
-              <div style="font-size:14px;font-weight:500;color:#1a1a1a;line-height:1.4">${personsHtml}</div>
-            </div>
-          </div>`;
-        }).join('')
-      : `<div class="leave-list-empty" style="padding:1.2rem 0"><i class="ti ti-calendar-off"></i>暂未排班</div>`;
-
-    return `<div class="result-date-group">
-      <div class="leave-list-head" style="margin-bottom:8px;padding:0 2px">
-        <div>
-          <span style="font-size:13px;font-weight:700;color:${isCur?'var(--primary)':'#1a1a1a'}">${dateLabel}（${getDateWeekdayText(s)}）${isCur?' · 当前':''}</span>
-          ${preacher?`<span class="leave-list-when" style="margin-left:8px">证道：${escapeHtml(preacher)}</span>`:''}
-        </div>
-        <button onclick="jumpToMonthOverviewWeek(${s.getFullYear()},${s.getMonth()},${s.getDate()})"
-          style="background:${isCur?'var(--primary)':'#f5f5f2'};color:${isCur?'#fff':'#666'};border:none;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap">
-          跳转查看
-        </button>
-      </div>
-      ${itemsHtml}
-    </div>`;
-  }).join('');
-}
-
 // ── Monthly Schedule Editor ───────────────────────────
 let meYear = null, meMonth = null;
 
+let meSorting = false;
+function isMonthPageOpen(){ return document.getElementById('monthlyEditorOverlay').classList.contains('open'); }
+// 首页图标、桌面端入口、管理员都进同一个全屏月排班页；游客只能查看
+function openMonthOverview(){ openMonthlyEditor(); }
 function openMonthlyEditor(){
-  if(!isAdmin) return;
   const d = selectedSunday || new Date();
   meYear = d.getFullYear();
   meMonth = d.getMonth();
+  meSorting = false;
   renderMonthlyEditor();
   document.getElementById('monthlyEditorOverlay').classList.add('open');
+  if(!history.state?.monthPage) history.pushState({monthPage:true},'');
 }
-
-function closeMonthlyEditor(e){
-  if(!e || e.target === document.getElementById('monthlyEditorOverlay')){
-    document.getElementById('monthlyEditorOverlay').classList.remove('open');
-    render();
-  }
+function hideMonthPage(){
+  document.getElementById('monthlyEditorOverlay').classList.remove('open');
+  render();
+}
+function closeMonthlyEditor(){
+  hideMonthPage();
+  if(history.state?.monthPage) history.back();
+}
+window.addEventListener('popstate',()=>{
+  // 从按周排班页返回时状态仍是 monthPage / weekEditor，月排班页保持打开
+  if(isMonthPageOpen() && !history.state?.monthPage && !history.state?.weekEditor) hideMonthPage();
+});
+function pickMonthPage(value){
+  if(!value) return;
+  const [y,m]=value.split('-').map(Number);
+  meYear=y; meMonth=m-1; renderMonthlyEditor();
+}
+function toggleMonthSort(){ meSorting=!meSorting; renderMonthlyEditor(); }
+function meOpenDate(key){
+  if(isAdmin){ meOpenAddForDate(key); return; }
+  selectedSunday=new Date(key+'T00:00:00');
+  closeMonthlyEditor();
 }
 
 function shiftMonthlyEditor(delta){
@@ -4952,85 +4893,44 @@ function shiftMonthlyEditor(delta){
   renderMonthlyEditor();
 }
 
+const MONTH_ROLE_COLORS={'主领':'#EE8A3C','伴唱':'#4A8FE7','键盘':'#DE5478','吉他':'#D9A21B','贝斯':'#5C9E3F','鼓':'#7B6FD6','教歌':'#2A9DA8'};
 function renderMonthlyEditor(){
   const sundays = getAllScheduleDatesOfMonth(meYear, meMonth);
-  document.getElementById('monthlyEditorTitle').textContent =
-    `${meYear}年${ZH_MONTHS[meMonth]}月排班`;
-  document.getElementById('monthlyEditorSub').textContent =
-    `本月共 ${describeMonthDates(meYear, meMonth)} · 点击角色可直接编辑`;
-
-  // copy bar only for admins (always shown in this context)
+  document.getElementById('monthlyEditorTitle').textContent = `${meYear}年${meMonth+1}月`;
+  document.getElementById('monthPageInput').value = `${meYear}-${String(meMonth+1).padStart(2,'0')}`;
   document.getElementById('monthlyEditorCopyBar').style.display = isAdmin ? 'flex' : 'none';
+  document.getElementById('meSortBtn').classList.toggle('active', meSorting);
 
   const body = document.getElementById('monthlyEditorBody');
   if(!sundays.length){
     body.innerHTML = `<div class="me-empty"><i class="ti ti-calendar-off"></i>该月没有排班日期</div>`;
     return;
   }
-
-  const curKey = selectedSunday ? toKey(selectedSunday) : null;
+  const cur = getCurrentWeekSunday();
+  const curKey = cur ? toKey(cur) : null;
 
   body.innerHTML = sundays.map((s, idx) => {
     const key = toKey(s);
     const shifts = scheduleData[key] || [];
-    const dateLabel = `${meMonth+1}月${s.getDate()}日（${getDateWeekdayText(s)}）`;
-    const preacher = getSermonForKey(key).trim();
     const isCur = key === curKey;
-    const filledCount = shifts.length;
-    const totalRoles = ROLES.length;
-    const metaStr = filledCount
-      ? `已排 ${filledCount}/${totalRoles} 个角色${preacher ? ' · 证道：'+preacher : ''}`
-      : `尚未排班${preacher ? ' · 证道：'+preacher : ''}`;
-
-    // expand first sunday or current week by default
-    const isOpen = idx === 0 || isCur;
-
-    const rolesHtml = ROLES.map(role => {
-      const col = roleColors[role] || {badgeBg:'#888', badgeText:'#fff', icon:'ti-user'};
-      const shift = shifts.find(s => s.role === role);
-      const personsStr = shift ? shift.persons.join(' / ') : '';
-      const editAttr = isAdmin
-        ? `onclick="meEditRole('${role}','${key}')" class="me-role-row editable"`
-        : `class="me-role-row"`;
-      return `<div ${editAttr}>
-        <div class="me-role-badge" style="background:${col.badgeBg}">
-          <i class="ti ${col.icon}" style="color:${col.badgeText}"></i>
-          <span style="color:${col.badgeText}">${role}</span>
-        </div>
-        <div class="me-role-persons ${personsStr?'':'empty'}">${escapeHtml(personsStr)||'未安排'}</div>
-        ${isAdmin ? '<div class="me-role-edit-hint">✎</div>' : ''}
-      </div>`;
+    const rows = ROLES.map(role => {
+      const shift = shifts.find(x => x.role === role);
+      if(!shift || !shift.persons.length) return '';
+      return `<span class="mp-role"><i class="ti ${roleColors[role].icon}" style="background:${MONTH_ROLE_COLORS[role]}"></i><span>${role}</span><em>${shift.persons.length}人</em></span>`;
     }).join('');
-
-    const addRowHtml = isAdmin
-      ? `<div class="me-add-row show">
-          <button class="me-add-btn" onclick="meOpenAddForDate('${key}')">
-            <i class="ti ti-plus"></i>新增 / 批量编辑
-          </button>
+    const end = (isAdmin && meSorting) ? ''
+      : (rows && !isCur ? '<i class="ti ti-check mp-done" aria-label="已排班"></i>' : '<i class="ti ti-chevron-right mp-go"></i>');
+    const swap = (isAdmin && meSorting)
+      ? `<div class="mp-swap">
+          <button type="button" aria-label="与上一周对调" ${idx===0?'disabled':''} onclick="meSwapWeek(${idx},-1)"><i class="ti ti-arrow-up"></i></button>
+          <button type="button" aria-label="与下一周对调" ${idx===sundays.length-1?'disabled':''} onclick="meSwapWeek(${idx},1)"><i class="ti ti-arrow-down"></i></button>
         </div>` : '';
-
-    const swapBtnsHtml = isAdmin
-      ? `<div class="me-swap-btns" onclick="event.stopPropagation()">
-          <button class="me-swap-btn" title="与上一周对调排班" ${idx===0?'disabled':''} onclick="meSwapWeek(${idx},-1)"><i class="ti ti-arrow-up"></i></button>
-          <button class="me-swap-btn" title="与下一周对调排班" ${idx===sundays.length-1?'disabled':''} onclick="meSwapWeek(${idx},1)"><i class="ti ti-arrow-down"></i></button>
-        </div>`
-      : '';
-
-    return `<div class="me-sunday-block" id="me-block-${key}">
-      <div class="me-sunday-header ${isCur?'active-week':''}" onclick="meToggleBlock('${key}')">
-        <div>
-          <div class="me-sunday-date">${dateLabel}${isCur?' 〈当前〉':''}</div>
-          <div class="me-sunday-meta">${escapeHtml(metaStr)}</div>
-        </div>
-        <div class="me-sunday-header-right">
-          ${swapBtnsHtml}
-          <i class="ti ti-chevron-down me-sunday-chevron ${isOpen?'open':''}" id="me-chev-${key}"></i>
-        </div>
-      </div>
-      <div class="me-sunday-body ${isOpen?'open':''}" id="me-body-${key}">
-        ${rolesHtml}
-        ${addRowHtml}
-      </div>
+    return `<div class="mp-card${isCur?' current':''}">
+      <button type="button" class="mp-main" onclick="meOpenDate('${key}')">
+        <span class="mp-date"><b>${s.getDate()}</b><span>${s.getDay()===0?'主日':getDateWeekdayText(s)}</span></span>
+        <span class="mp-roles">${rows || '<span class="mp-none">尚未排班</span>'}</span>
+        ${end}
+      </button>${swap}
     </div>`;
   }).join('');
 }
@@ -5061,18 +4961,6 @@ async function meSwapWeek(idx, direction){
   }
   // keep main view in sync if the swapped week is currently displayed
   if(typeof render === 'function') render();
-}
-
-function meToggleBlock(key){
-  const body = document.getElementById(`me-body-${key}`);
-  const chev = document.getElementById(`me-chev-${key}`);
-  const isOpen = body.classList.contains('open');
-  body.classList.toggle('open', !isOpen);
-  chev.classList.toggle('open', !isOpen);
-}
-
-function meEditRole(role, key){
-  openEditDrawer(role, key);
 }
 
 function meOpenAddForDate(key){
