@@ -3233,26 +3233,27 @@ body.a11y-mode .np-lyrics-preview { font-size: 17px; }
 .we-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 16px; }
 .we-banner {
   position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 14px;
-  min-height: 170px; padding: 14px 18px; flex-shrink: 0; align-items: flex-end; border-radius: 16px; margin-bottom: 14px;
-  background: linear-gradient(135deg, #E7F7EF 0%, #F1FAF5 55%, #FFFFFF 100%);
+  height: 100px; flex-shrink: 0; padding: 0 18px; border-radius: 16px; margin-bottom: 14px;
+  background: linear-gradient(135deg, var(--primary-mid) 0%, var(--primary-light) 55%, #fff 100%);
 }
 .we-banner > div:not(.we-banner-bg), .we-banner-icon { position: relative; z-index: 1; }
-.we-banner-bg { position: absolute; top: 0; left: 0; right: 0; background-size: cover; background-position: center 30%;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 88%); mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 88%); }
+.we-banner-bg { position: absolute; inset: 0; background-size: cover; background-position: center 40%; }
 .we-banner:not(.has-bg) .we-banner-bg { display: none; }
 .we-banner.has-bg .we-banner-bg::after {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(90deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.28) 48%, rgba(255,255,255,0) 80%);
+  background:
+    linear-gradient(to bottom, transparent 55%, rgba(255,255,255,0.45) 100%),
+    linear-gradient(90deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0) 85%);
 }
 .we-banner.tone-light .we-banner-bg::after {
-  background: linear-gradient(90deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.24) 48%, rgba(0,0,0,0) 80%);
+  background:
+    linear-gradient(to bottom, transparent 55%, rgba(12,70,52,0.4) 100%),
+    linear-gradient(90deg, rgba(12,70,52,0.85) 0%, rgba(12,70,52,0.45) 50%, rgba(12,70,52,0) 85%);
 }
 .we-banner-icon { font-size: 30px; color: var(--primary); }
 .we-banner-date { font-size: 18px; font-weight: 700; color: var(--text-1); }
 .we-banner-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
 .we-banner.tone-light :is(.we-banner-icon, .we-banner-date, .we-banner-sub) { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.35); }
-.we-banner-deco { position: absolute; top: 6px; right: 10px; width: 84px; height: 84px; object-fit: contain; pointer-events: none; }
-.we-banner.has-bg .we-banner-deco { display: none; }
 .we-tabs { display: flex; background: var(--bg-subtle); border-radius: 999px; margin-bottom: 12px; }
 .we-tab {
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 6px;

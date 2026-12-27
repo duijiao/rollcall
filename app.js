@@ -40,9 +40,6 @@ function applyWeekBannerStyle() {
   const url = getHeaderBgImage();
   const bg = document.getElementById('weekBannerBg');
   bg.style.backgroundImage = url ? cssUrl(url) : '';
-  // 背景层尺寸与首页卡片一致，裁切出来的画面才会和首页完全相同（首页卡片收起时用默认高度）
-  const card = document.getElementById('headerCard');
-  bg.style.height = (card && !card.classList.contains('collapsed') && card.offsetHeight ? card.offsetHeight : 306) + 'px';
   banner.classList.toggle('has-bg', !!url);
   banner.classList.toggle('tone-light', !!url && getHeaderTextTone() === 'light');
 }
