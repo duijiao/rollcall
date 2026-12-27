@@ -19,7 +19,7 @@
 <meta property="og:description" id="metaOgDescTag" content="敬拜排班表2.0与诗歌库">
 <meta property="og:image" id="metaOgImageTag" content="https://duijiao.github.io/schedule/1788092041022.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-<link rel="stylesheet" href="styles.css?v=20261227c">
+<link rel="stylesheet" href="styles.css?v=20261227f">
 </head>
 <body class="app-loading">
 <div class="app-loader" id="appLoader" aria-live="polite" aria-label="页面加载中">
@@ -599,6 +599,28 @@
         <button type="button" id="meSortBtn" onclick="toggleMonthSort()"><i class="ti ti-arrows-sort"></i>对调顺序</button>
         <button type="button" class="danger" onclick="meClearMonth()"><i class="ti ti-trash"></i>清空本月</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="month-page" id="personPage" role="dialog" aria-label="个人排班">
+  <div class="mp-inner">
+    <header class="mp-top">
+      <button type="button" class="mp-icon" onclick="closePersonPage()" aria-label="返回"><i class="ti ti-chevron-left"></i></button>
+      <h2>个人排班</h2>
+      <button type="button" class="mp-icon" onclick="sharePersonPage()" aria-label="分享"><i class="ti ti-share"></i></button>
+    </header>
+    <div class="pn-switch">
+      <div class="pn-chips" id="personChips"></div>
+      <button type="button" class="pn-all" onclick="openPersonPicker()"><i class="ti ti-search"></i>全部</button>
+    </div>
+    <div class="mp-body" id="personBody"></div>
+  </div>
+  <div class="pn-picker" id="personPicker" onclick="if(event.target===this)closePersonPicker()">
+    <div class="pn-dialog">
+      <div class="pn-head"><b id="pnTitle">选择人名</b><button type="button" onclick="closePersonPicker()" aria-label="关闭"><i class="ti ti-x"></i></button></div>
+      <input id="pnSearch" type="search" placeholder="搜索姓名或拼音" autocomplete="off" oninput="renderPersonPickerList()">
+      <div class="pn-list" id="pnList"></div>
     </div>
   </div>
 </div>
@@ -1393,6 +1415,7 @@
     <div class="desktop-rail desktop-right-rail" id="desktopRightRail">
       <div id="desktopProfileCard"></div>
     </div>
+    <button type="button" class="my-entry" id="myEntry" onclick="openMySchedule()"></button>
     <div id="noticeSection"></div>
     <div class="top-cards-row" id="topCardsRow">
       <div id="songSection"></div>
@@ -1456,6 +1479,6 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=20261227c"></script>
+<script src="app.js?v=20261227f"></script>
 </body>
 </html>
