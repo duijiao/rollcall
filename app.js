@@ -1349,7 +1349,7 @@ function describeMonthDates(y,m){
 }
 
 // ── State ─────────────────────────────────────────────
-let selectedSunday=null, pickerYear=new Date().getFullYear(), headerCollapsed=false, isAdmin=false, viewMode='card';
+let selectedSunday=null, pickerYear=new Date().getFullYear(), headerCollapsed=false, isAdmin=false, viewMode='list';
 
 // ── View mode toggle ──────────────────────────────────
 function setViewMode(mode){
@@ -1438,14 +1438,31 @@ function updateAdminUI(){
   document.getElementById('adminBar').classList.toggle('show',isAdmin);
   const tb=document.getElementById('topbarAdminBadge'); if(tb) tb.style.display=isAdmin?'flex':'none';
   const gb=document.getElementById('topbarGuestBadge'); if(gb) gb.style.display=isAdmin?'none':'flex';
-  const b=document.getElementById('addShiftBtn'); if(b) b.style.display=isAdmin?'flex':'none';
-  const me2=document.getElementById('addShiftMonthlyBtn'); if(me2) me2.style.display=isAdmin?'flex':'none';
+  updateSchedFab();
   document.querySelectorAll('.upload-song-btn').forEach(el=>el.classList.toggle('show',isAdmin));
   if (songLibDetailCurrent) renderSongLibLrc();
   document.querySelectorAll('.sermon-edit-btn').forEach(el=>el.classList.toggle('show',isAdmin));
   updateLeaveBadge();
   updateSongLibImportHint();
 }
+
+// ── 新增排班悬浮按钮 ──────────────────────────────────
+function toggleSchedFab(open){
+  const fab=document.getElementById('schedFab'); if(!fab) return;
+  const next=fab.classList.toggle('open', open);
+  document.getElementById('schedFabBtn').setAttribute('aria-expanded', String(next));
+  document.getElementById('schedFabIcon').className='ti '+(next?'ti-x':'ti-calendar-plus');
+}
+function runSchedFab(action){ toggleSchedFab(false); action(); }
+function updateSchedFab(){
+  const fab=document.getElementById('schedFab'); if(!fab) return;
+  const show=isAdmin && settings.scheduleFab!==false;
+  fab.classList.toggle('show', show);
+  if(!show) toggleSchedFab(false);
+}
+function setScheduleFabEnabled(on){ settings.scheduleFab=on; saveSettings(); updateSchedFab(); }
+document.addEventListener('click', e=>{ if(!e.target.closest('#schedFab')) toggleSchedFab(false); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') toggleSchedFab(false); });
 
 // ── Month picker ──────────────────────────────────────
 function openMonthPicker(){ pickerYear=(selectedSunday||new Date()).getFullYear(); renderPickerGrid(); document.getElementById('monthPickerOverlay').classList.add('open'); }
@@ -4024,7 +4041,6 @@ if(todayLabelEl){
   renderSongs(key);
   renderShifts(key);
   renderDesktopPanels(key);
-  const ab=document.getElementById('addShiftBtn'); if(ab) ab.style.display=isAdmin?'flex':'none';
   updateAdminUI();
 }
 
@@ -5467,14 +5483,11 @@ function openSettings() {
     gnSec.style.display = isAdmin ? '' : 'none';
     if (isAdmin) fillGlobalNoticeSettingsInputs();
   }
-  // 服侍匹配测试悬浮入口开关：仅管理员可见
-  const smSec = document.getElementById('serviceMatchAdminSection');
-  if (smSec) {
-    smSec.style.display = isAdmin ? '' : 'none';
-    if (isAdmin) {
-      const smToggle = document.getElementById('serviceMatchEnabledToggle');
-      if (smToggle) smToggle.checked = !(window.ServiceMatch && window.ServiceMatch.isGlobalEnabled && window.ServiceMatch.isGlobalEnabled() === false);
-    }
+  // 新增排班悬浮按钮开关：仅管理员可见，默认开启
+  const sfSec = document.getElementById('scheduleFabSection');
+  if (sfSec) {
+    sfSec.style.display = isAdmin ? '' : 'none';
+    document.getElementById('scheduleFabToggle').checked = settings.scheduleFab !== false;
   }
   // 排班分类卡片背景图设置：仅管理员可见
   const roleBgSec = document.getElementById('roleBgSection');

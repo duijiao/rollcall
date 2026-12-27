@@ -581,7 +581,7 @@ body.a11y-mode .app-topbar-title { font-size: 22px; }
 body.a11y-mode .fab-inner { max-width: 480px; }
 .back-to-today-fab {
   display: none; align-items: center; gap: 6px;
-  position: absolute; right: 18px; bottom: 26px;
+  position: absolute; left: 18px; bottom: 26px;
   background: var(--primary); color: #fff; border: none;
   border-radius: 999px; padding: 11px 18px 11px 14px;
   font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
@@ -593,6 +593,24 @@ body.a11y-mode .fab-inner { max-width: 480px; }
 .back-to-today-fab i { font-size: 16px; }
 body.a11y-mode .back-to-today-fab { font-size: 16px; padding: 13px 20px 13px 16px; bottom: 30px; }
 body.a11y-mode .back-to-today-fab i { font-size: 18px; }
+
+.sched-fab {
+  display: none; flex-direction: column; align-items: flex-end; gap: 10px;
+  position: absolute; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+}
+.sched-fab.show { display: flex; }
+.sched-fab button {
+  display: flex; align-items: center; gap: 7px; border-radius: 999px; pointer-events: auto;
+  font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.sched-fab button i { font-size: 17px; }
+.sched-fab-main { background: var(--primary); color: #fff; border: none; padding: 12px 18px 12px 15px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.sched-fab-main:hover { background: var(--primary-dark); }
+.sched-fab-menu { display: none; flex-direction: column; align-items: flex-end; gap: 8px; }
+.sched-fab.open .sched-fab-menu { display: flex; animation: slideUp .2s ease; }
+.sched-fab-menu button { background: #fff; color: var(--primary); border: 1px solid var(--primary); padding: 10px 16px 10px 13px; box-shadow: 0 4px 12px rgba(0,0,0,.14); }
+body.a11y-mode .sched-fab button { font-size: 16px; }
+body:has(#floatingAudioBar.show) .sched-fab { bottom: 150px; }
 
 .bible-entry-fab {
   display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -1410,7 +1428,8 @@ body.a11y-mode .bible-entry-fab i { font-size: 18px; }
   .person-name { font-size: 13px; }
   .song-card { width: 150px; }
   .fab-inner { max-width: 1380px; }
-  .back-to-today-fab { right: 28px; bottom: 34px; }
+  .back-to-today-fab { left: 28px; bottom: 34px; }
+  .sched-fab { right: 28px; bottom: 34px; }
   .bible-entry-fab { right: 28px; bottom: 94px; }
 }
 
@@ -3339,8 +3358,8 @@ body.a11y-mode .np-lyrics-preview { font-size: 17px; }
 body.a11y-mode #editOverlay .we-page .people-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 body.a11y-mode #editOverlay .we-page .person-chip { font-size: 16px; height: 44px; }
 @media (max-width: 359px) { #editOverlay .we-page .people-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* 编辑页打开时隐藏「服侍匹配」悬浮按钮，避免挡住人名和底部按钮 */
-body:has(#editOverlay.open:not(.single)) #serviceMatchRoot { display: none; }
+/* 编辑页打开时隐藏「新增排班」悬浮按钮，避免挡住人名和底部按钮 */
+body:has(#editOverlay.open) .sched-fab { display: none; }
 #editOverlay .we-page .role-section[data-role="主领"] { --role-color: var(--primary) !important; }
 
 /* ── 首页：排班区去掉外层卡片 ─────────────────────── */
