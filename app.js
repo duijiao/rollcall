@@ -4919,7 +4919,7 @@ function renderMonthlyEditor(){
       return `<span class="mp-role"><i class="ti ${roleColors[role].icon}" style="background:${MONTH_ROLE_COLORS[role]}"></i><span>${role}</span><em>${shift.persons.length}人</em></span>`;
     }).join('');
     const end = (isAdmin && meSorting) ? ''
-      : (rows && !isCur ? '<i class="ti ti-check mp-done" aria-label="已排班"></i>' : '<i class="ti ti-chevron-right mp-go"></i>');
+      : (rows && !isCur ? '' : '<i class="ti ti-chevron-right mp-go"></i>');
     const swap = (isAdmin && meSorting)
       ? `<div class="mp-swap">
           <button type="button" aria-label="与上一周对调" ${idx===0?'disabled':''} onclick="meSwapWeek(${idx},-1)"><i class="ti ti-arrow-up"></i></button>

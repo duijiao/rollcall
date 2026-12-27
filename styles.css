@@ -15,7 +15,7 @@
   --text-3: #8f8f86;   /* tertiary / meta text */
   --text-4: #b6b6ac;   /* placeholder, disabled, faint icons */
   --border-soft: #e8e9ed;   /* hairlines, dividers, input borders */
-  --bg-page: #F7F8FA;       /* app background */
+  --bg-page: #FFFFFF;       /* app background */
   --bg-subtle: #F1F3F6;     /* light fill inside cards (rows, pills) */
   --bg-subtle-2: #E7E9ED;   /* one step deeper fill / hover state */
 
@@ -3367,7 +3367,7 @@ body:has(#editOverlay.open) .sched-fab { display: none; }
 }
 .schedule-export-btn i { font-size: 14px; }
 /* ── 列表视图 ─────────────────────────────────────── */
-.sl-card { background: #fff; border-radius: 18px; padding: 6px 10px 10px; box-shadow: var(--shadow-sm); }
+.sl-card { background: #fff; border-radius: 18px; padding: 6px 10px 10px; box-shadow: var(--shadow-sm); border: 1px solid #ECEEF2; }
 .sl-head {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 10px 4px 12px; border: none; background: none; font-family: inherit; cursor: pointer; text-align: left;
@@ -3396,16 +3396,16 @@ body:has(#editOverlay.open) .sched-fab { display: none; }
 .center-popup .picker-handle { display: none; }
 
 /* ── 月排班：全屏页面 ─────────────────────────────── */
-.month-page { display: none; position: fixed; inset: 0; z-index: 400; background: #F7F8FB; color: #14181F; overflow-y: auto; overscroll-behavior: contain; }
+.month-page { display: none; position: fixed; inset: 0; z-index: 400; background: #fff; color: #14181F; overflow-y: auto; overscroll-behavior: contain; }
 .month-page.open { display: block; }
 .mp-inner { max-width: 480px; margin: 0 auto; }
-.mp-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top, 0px)) 8px 10px; background: #F7F8FB; }
+.mp-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top, 0px)) 8px 10px; background: #fff; }
 .mp-top h2 { font-size: 18px; font-weight: 700; margin: 0; }
 .mp-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: none; background: none; color: inherit; font-size: 23px; cursor: pointer; }
 .mp-pick { position: relative; }
 .mp-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .mp-body { padding: 0 8px calc(24px + env(safe-area-inset-bottom, 0px)); }
-.mp-month, .mp-card { background: #fff; border-radius: 18px; border: 1.5px solid transparent; box-shadow: 0 2px 10px rgba(20,30,50,.05); margin-bottom: 10px; }
+.mp-month, .mp-card { background: #fff; border-radius: 18px; border: 1.5px solid #ECEEF2; box-shadow: 0 2px 10px rgba(20,30,50,.05); margin-bottom: 10px; }
 .mp-month { display: flex; align-items: center; justify-content: space-between; padding: 16px 8px; font-size: 22px; font-weight: 700; }
 .mp-card { display: flex; align-items: center; }
 .mp-card.current { background: #EAF7F0; border-color: #6CC59A; }
@@ -3430,3 +3430,24 @@ body:has(#editOverlay.open) .sched-fab { display: none; }
 .mp-tools button { flex: 1; padding: 11px 4px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .mp-tools button.active { background: var(--primary); color: #fff; }
 .mp-tools button.danger { color: #c9413d; }
+
+/* 月排班卡片：岗位两列排布，状态图标在右上角 */
+.mp-main { position: relative; gap: 12px; padding: 10px; }
+.mp-date { width: 64px; min-height: 84px; }
+.mp-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; min-width: 0; align-content: center; }
+.mp-role { gap: 6px; font-size: 15px; white-space: nowrap; }
+.mp-role i { width: 24px; height: 24px; flex-shrink: 0; }
+.mp-role > span { min-width: 30px; }
+.mp-role em { padding: 1px 8px; }
+.mp-none { grid-column: 1 / -1; }
+.mp-done, .mp-go { position: absolute; top: 8px; right: 8px; }
+.mp-done { width: 20px; height: 20px; font-size: 13px; }
+.mp-go { font-size: 20px; }
+
+/* 首页本周排班：放大文字 */
+.schedule-section-label { font-size: 17px; }
+.sl-date { font-size: 17px; }
+.sl-total { font-size: 15px; }
+.sl-role { font-size: 17px; }
+.sl-num { font-size: 14px; }
+.sl-names { font-size: 17px; }
