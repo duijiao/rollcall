@@ -1453,21 +1453,6 @@ function updateSchedFab(){
   fab.classList.toggle('show', show);
 }
 function setScheduleFabEnabled(on){ settings.scheduleFab=on; saveSettings(); updateSchedFab(); }
-// 顶部日期卡片：左右滑动切换月份（日期条本身能横向滚动时不切换）
-(function(){
-  const card=document.getElementById('headerCard'); if(!card) return;
-  let x=0, y=0, skip=false;
-  card.addEventListener('touchstart',e=>{
-    const nav=document.getElementById('sundayNav');
-    x=e.touches[0].clientX; y=e.touches[0].clientY;
-    skip=nav.contains(e.target) && nav.scrollWidth>nav.clientWidth+2;
-  },{passive:true});
-  card.addEventListener('touchend',e=>{
-    const dx=e.changedTouches[0].clientX-x, dy=e.changedTouches[0].clientY-y;
-    if(!skip && Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.5) shiftMonth(dx<0?1:-1);
-  },{passive:true});
-})();
-
 // ── Month picker ──────────────────────────────────────
 function openMonthPicker(){ pickerYear=(selectedSunday||new Date()).getFullYear(); renderPickerGrid(); document.getElementById('monthPickerOverlay').classList.add('open'); }
 function closeMonthPicker(e){ document.getElementById('monthPickerOverlay').classList.remove('open'); }
@@ -3976,28 +3961,26 @@ if(todayLabelEl){
   if(lbl) lbl.innerHTML=`${month+1}月${d.getDate()}日&nbsp;<span>${getDateNavLabel(d)}</span>`;
   const scheduleLabel=document.getElementById('scheduleSectionLabel');
   if(scheduleLabel) scheduleLabel.textContent=getRelativeWeekSectionTitle(d,'排班');
-  document.getElementById('hc3Day').textContent=d.getDate();
-  document.getElementById('hc3Month').textContent=`${month+1}月`;
+  const thisWeek=getCurrentWeekSunday(), thisKey=thisWeek?toKey(thisWeek):'';
+  document.getElementById('hcbTitle').textContent=`${year}年${month+1}月`;
+  document.getElementById('hcbBack').hidden = toKey(d)===thisKey;
+  document.getElementById('hcbAdd').hidden = !isAdmin;
   // 日期导航条：本月所有主日 + 本月所有特别聚会日期，按日期先后排列
   const nav=document.getElementById('sundayNav'); nav.innerHTML='';
   sundays.forEach(s=>{
     const a=s.toDateString()===d.toDateString();
     const isCustom=s.getDay()!==0;
     const p=document.createElement('div');
-    p.className='sunday-pill'+(a?' active':'')+(isCustom?' custom-date':'');
+    const filled=(scheduleData[toKey(s)]||[]).some(x=>x.persons && x.persons.length);
+    p.className='sunday-pill'+(a?' active':'')+(isCustom?' custom-date':'')+(!a&&toKey(s)===thisKey?' this-week':'');
     const delBtn=(isCustom&&isAdmin)?`<button class="s-del-btn" onclick="event.stopPropagation();removeCustomEventDate('${toKey(s)}')" title="删除这个日期"><i class="ti ti-x"></i></button>`:'';
-    p.innerHTML=`<span class="s-num">${s.getDate()}</span><span class="s-label">${getDateNavLabel(s)}</span>${a?'<span class="s-dot"></span>':''}${delBtn}`;
+    p.innerHTML=`<span class="s-num">${s.getDate()}</span><span class="s-label">${getDateNavLabel(s)}</span><span class="hcb-dot ${filled?'ok':'no'}" title="${filled?'已排班':'未排班'}"></span>${delBtn}`;
     p.onclick=()=>{selectedSunday=s;render();};
     nav.appendChild(p);
   });
-  if(isAdmin){
-    const addBtn=document.createElement('button');
-    addBtn.className='sunday-pill-add';
-    addBtn.title='添加特别聚会日期';
-    addBtn.innerHTML='<i class="ti ti-plus"></i>';
-    addBtn.onclick=(e)=>{ e.stopPropagation(); addCustomEventDate(); };
-    nav.appendChild(addBtn);
-  }
+  // 日期多到放不下时，让选中的日期保持可见
+  const on=nav.querySelector('.sunday-pill.active');
+  if(on) nav.scrollLeft=on.offsetLeft-nav.offsetLeft-(nav.clientWidth-on.offsetWidth)/2;
   const key=toKey(d);
   renderNotice(key);
   renderSermonPassages(key);
