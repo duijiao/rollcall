@@ -1553,6 +1553,7 @@ function toggleCollapse(){
   headerCollapsed=!headerCollapsed;
   try{ localStorage.setItem(LS_HEADER_COLLAPSED, headerCollapsed?'1':'0'); }catch(e){}
   const shiftBefore=measureShiftList();
+  const myBefore=document.getElementById('myEntry')?.offsetHeight;
   toggleHeaderWithSplash(()=>{
     document.getElementById('headerCard').classList.toggle('hc3',headerCollapsed);
     document.getElementById('collapseLabel').textContent=headerCollapsed?'展开':'收起';
@@ -1560,6 +1561,7 @@ function toggleCollapse(){
   });
   morphServiceCards();
   morphShiftList(shiftBefore);
+  morphMyEntry(myBefore);
 }
 
 // ── Auth ──────────────────────────────────────────────
@@ -1756,25 +1758,45 @@ function renderMyEntry(){
   box.style.display=show?'':'none';
   if(!show) return;
   const me=getMyName();
-  let sub='点这里选择你的名字，查看个人排班';
-  if(me){
-    const today=toKey(new Date()), now=new Date();
-    let next=null;
-    for(let i=0;i<3 && !next;i++){
-      const m=new Date(now.getFullYear(),now.getMonth()+i,1);
-      const list=getPersonDuties(me,m.getFullYear(),m.getMonth()).filter(x=>!x.leave && toKey(x.date)>=today);
-      if(list.length){
-        const key=toKey(list[0].date);
-        next={date:list[0].date, roles:list.filter(x=>toKey(x.date)===key).map(x=>x.role)};
-      }
+  const today=toKey(new Date()), now=new Date();
+  let next=null;
+  for(let i=0;me && i<3 && !next;i++){
+    const m=new Date(now.getFullYear(),now.getMonth()+i,1);
+    const list=getPersonDuties(me,m.getFullYear(),m.getMonth()).filter(x=>!x.leave && toKey(x.date)>=today);
+    if(list.length){
+      const key=toKey(list[0].date);
+      next={date:list[0].date, roles:list.filter(x=>toKey(x.date)===key).map(x=>x.role)};
     }
-    sub=next
-      ? `下次服侍：${toKey(next.date)===today?'今天':`${next.date.getMonth()+1}月${next.date.getDate()}日`} · ${next.roles.join('、')}`
-      : '近期暂无服侍安排';
   }
-  box.innerHTML=`<span class="my-entry-av">${me?escapeHtml(me.slice(0,1)):'<i class="ti ti-user"></i>'}</span>
-    <span class="my-entry-text"><b>${me?`${escapeHtml(me)}的排班`:'我的排班'}</b><small>${escapeHtml(sub)}</small></span>
-    <i class="ti ti-chevron-right"></i>`;
+  const open=!headerCollapsed, arrow='<i class="ti ti-chevron-right"></i>';
+  const av=`<span class="my-entry-av">${me?escapeHtml(me.slice(0,1)):'<i class="ti ti-user"></i>'}</span>`;
+  const text=(title,sub)=>`<span class="my-entry-text"><b>${title}</b><small>${sub}</small></span>`;
+  box.className='my-entry'+(open?' open':'')+(me && !open?' slim':'');
+  if(!me){ box.innerHTML=av+text('我的排班','点这里选择你的名字，查看个人排班')+arrow; return; }
+  const name=escapeHtml(me);
+  if(!next){
+    box.innerHTML=open
+      ? `<span class="my-entry-cal empty"><em>暂无</em><strong>—</strong></span>`+text(`${name}的排班`,'近期暂无服侍安排')+arrow
+      : av+`<span class="my-entry-text"><b>${name}</b><span class="my-entry-none">近期暂无服侍</span></span>`+arrow;
+    return;
+  }
+  const d=next.date, roles=escapeHtml(next.roles.join('、'));
+  const days=Math.round((new Date(toKey(d)+'T00:00:00')-new Date(today+'T00:00:00'))/86400000);
+  const left=days===0?'就是今天':`还有 ${days} 天`;
+  box.innerHTML=open
+    ? `<span class="my-entry-cal"><em>${d.getMonth()+1}月</em><strong>${d.getDate()}</strong></span>`
+      +text(`${name} · ${roles}`,`周${'日一二三四五六'[d.getDay()]} · ${left}`)+arrow
+    : av+`<span class="my-entry-text"><b>${name}</b><span class="my-entry-none">${d.getMonth()+1}月${d.getDate()}日 · ${roles}</span></span><span class="my-entry-days">${left}</span>`;
+}
+// 跟随顶部卡片切换样式：高度平滑过渡，新内容滑入
+function morphMyEntry(fromHeight){
+  const box=document.getElementById('myEntry');
+  if(!box) return;
+  renderMyEntry();
+  if(!fromHeight || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  box.animate([{height:fromHeight+'px',minHeight:0,overflow:'hidden'},{height:box.offsetHeight+'px',minHeight:0,overflow:'hidden'}], SPLASH_TIMING);
+  [...box.children].forEach((el,i)=>el.animate(
+    [{opacity:0,transform:i?'translateX(12px)':'scale(.7)'},{opacity:1,transform:'none'}], SPLASH_TIMING));
 }
 // 右上角分享按钮：把当前人名、当前月份的排班导出成图片
 function exportPersonPage(){
@@ -7520,6 +7542,8 @@ async function upsertRemoteAppState(partial) {
     .from(SUPABASE_CONFIG.table)
     .upsert(payload, { onConflict: 'id' });
   if (error) throw error;
+  const cachedRow = readRemoteCache();
+  if (cachedRow) writeRemoteCache({ ...cachedRow, ...payload });
   return true;
 }
 
@@ -7540,6 +7564,7 @@ async function loadRemoteAppState() {
     return true;
   }
 
+  writeRemoteCache(data);
   applyRemoteAppState(data);
 
   // If cloud peopleByRole is empty/missing (e.g. old schema), seed defaults and push up
@@ -8275,6 +8300,27 @@ saveUploadedSongs = async function() {
 };
 
 // ── Boot ─────────────────────────────────────────────
+// ── 缓存秒开：先显示上次的云端数据，再在后台更新 ──
+const LS_REMOTE_CACHE='ws_remote_cache';
+function readRemoteCache(){
+  try{ return JSON.parse(localStorage.getItem(LS_REMOTE_CACHE)); }catch(e){ return null; }
+}
+function writeRemoteCache(row){
+  const copy={...row};
+  delete copy.reminder_subscribers;   // 邮箱名单不存到手机里
+  try{ localStorage.setItem(LS_REMOTE_CACHE, JSON.stringify(copy)); }
+  catch(e){ try{ localStorage.removeItem(LS_REMOTE_CACHE); }catch(_){} }
+}
+function showSyncPill(text, ms){
+  let el=document.getElementById('syncPill');
+  if(!el){ el=document.createElement('div'); el.id='syncPill'; el.setAttribute('role','status'); document.body.appendChild(el); }
+  el.style.top=(document.getElementById('appTopbar').offsetHeight+6)+'px';
+  el.textContent=text; el.classList.add('show');
+  clearTimeout(el._t);
+  if(ms) el._t=setTimeout(()=>el.classList.remove('show'), ms);
+}
+function hideSyncPill(){ document.getElementById('syncPill')?.classList.remove('show'); }
+
 async function bootstrapApp() {
   loadBibleBookmarks();
   loadSermonPassages();
@@ -8294,21 +8340,36 @@ async function bootstrapApp() {
   applySettingsToDOM();
   syncResponsiveLayout();
 
+  let cachedKey = null;
   if (initSupabaseClient()) {
+    const cached = readRemoteCache();
+    if (cached) {
+      try {
+        applyRemoteAppState(cached);
+        goToday();
+        syncTopbarSpacer();
+        cachedKey = toKey(selectedSunday);
+        hideAppLoader();
+        showSyncPill('正在更新…');
+      } catch (e) { console.error('读取缓存失败', e); }
+    }
     try {
       await loadRemoteAppState();
+      hideSyncPill();
       await syncAuthState();
       await flushPendingCustomEventDates();
       await checkManageLinkFromUrl();
     } catch (e) {
       console.error('Supabase 初始化失败，已回退到本地模式', e);
+      if (cachedKey) showSyncPill('暂时无法更新，显示的是上次内容', 6000);
     }
     recordVisit();
   } else {
     updateAdminUI();
   }
 
-  goToday();
+  // 更新期间如果已经切到别的日期，就留在那一天
+  if (cachedKey && toKey(selectedSunday) !== cachedKey) render(); else goToday();
   syncTopbarSpacer();
   checkSundayReminder();
   checkSaturdayReminder();
@@ -8318,3 +8379,37 @@ async function bootstrapApp() {
 
 setTimeout(hideAppLoader, 12000); // 网络卡住时不让骨架屏一直停留
 bootstrapApp().finally(hideAppLoader);
+
+// ── 在排班区域左右滑动，切换上一个 / 下一个日期 ──
+function stepScheduleDate(step){
+  const cur=toKey(selectedSunday), y=selectedSunday.getFullYear(), m=selectedSunday.getMonth();
+  const keys=[-1,0,1].flatMap(o=>{
+    const d=new Date(y,m+o,1);
+    return getAllScheduleDatesOfMonth(d.getFullYear(),d.getMonth()).map(x=>x instanceof Date?toKey(x):String(x));
+  }).sort();
+  const next=step>0 ? keys.find(k=>k>cur) : keys.filter(k=>k<cur).pop();
+  if(!next) return;
+  selectedSunday=weekEditorDate(next);
+  render();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  ['noticeSection','shiftList'].forEach(id=>document.getElementById(id)?.animate(
+    [{transform:`translateX(${step*36}px)`,opacity:.2},{transform:'none',opacity:1}],
+    {duration:260,easing:'cubic-bezier(.3,.6,.3,1)'}));
+}
+(function(){
+  let start=null;
+  document.addEventListener('touchstart', e=>{
+    start=null;
+    const t=e.touches[0];
+    if(e.touches.length!==1 || !e.target.closest('#noticeSection, #shiftList')) return;
+    if(t.clientX<24 || t.clientX>innerWidth-24) return;   // 屏幕边缘留给浏览器返回手势
+    start={x:t.clientX, y:t.clientY, at:Date.now()};
+  }, {passive:true});
+  document.addEventListener('touchend', e=>{
+    if(!start) return;
+    const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y;
+    const quick=Date.now()-start.at<700;
+    start=null;
+    if(quick && Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.6) stepScheduleDate(dx<0?1:-1);
+  }, {passive:true});
+})();

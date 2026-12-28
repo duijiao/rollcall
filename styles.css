@@ -3611,3 +3611,20 @@ body:has(#statsOverlay.open) .sched-fab { display: none; }
 .sl-card.open .sl-names { flex: 1 0 100%; gap: 6px; }
 .sl-card.open .sl-dot { display: none; }
 .sl-card.open .sl-names > span { padding: 0 12px; line-height: 34px; border-radius: 17px; background: #eef0f3; background: var(--sl-soft); font-size: 15px; }
+
+#syncPill { position: fixed; left: 50%; transform: translateX(-50%); z-index: 900; padding: 6px 14px; border-radius: 999px; background: #e8f5f0; color: #0f6448; font-size: 13px; white-space: nowrap; box-shadow: 0 3px 10px rgba(20,60,45,.14); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; pointer-events: none; }
+#syncPill.show { opacity: 1; visibility: visible; }
+
+/* ── 我的排班：收起＝倒计时，展开＝日历块 ── */
+.my-entry.slim { padding-top: 8px; padding-bottom: 8px; }
+.my-entry.slim .my-entry-av { width: 32px; height: 32px; font-size: 14px; }
+.my-entry.slim .my-entry-text b { display: inline; }
+.my-entry-none { margin-left: 8px; font-size: 13px; color: var(--text-3); }
+.my-entry-days { flex: none; padding: 5px 12px; border-radius: 14px; background: var(--primary-light); color: var(--primary-dark); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.my-entry-cal { flex: none; width: 52px; border-radius: 14px; overflow: hidden; text-align: center; background: #FDEBDD; color: #C2603C; }
+.my-entry-cal em { display: block; font-style: normal; font-size: 11px; line-height: 18px; color: #fff; background: #C2603C; }
+.my-entry-cal strong { display: block; font-size: 22px; line-height: 34px; }
+.my-entry-cal.empty { background: #F1F3F4; color: #80868b; }
+.my-entry-cal.empty em { background: #80868b; }
+.my-entry.slim .my-entry-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.my-entry.slim .my-entry-days { padding: 3px 10px; font-size: 12px; }
