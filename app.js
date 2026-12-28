@@ -1401,6 +1401,7 @@ function setViewMode(mode){
   viewMode=mode;
   document.getElementById('viewBtnList').classList.toggle('active', mode==='list');
   document.getElementById('viewBtnCard').classList.toggle('active', mode==='card');
+  renderNotice(toKey(selectedSunday)); // 服侍卡片样式随视图切换
   renderShifts(toKey(selectedSunday));
 }
 
@@ -1784,7 +1785,7 @@ function renderNotice(key){
   scheduleActionsEl = scheduleActionsEl || document.getElementById('scheduleActions'); // 重绘前先留住按钮
   sec.innerHTML=`
     <div class="ws-head"><div class="schedule-section-label">${title}</div></div>
-    <div class="ws-cards">
+    <div class="ws-cards ${viewMode==='card'?'v-card':'v-list'}">
       ${card('主理',data.leader,'ti-microphone','leader')}
       ${card('证道',data.sermon,'ti-book','sermon')}
       ${card('祷告',data.prayer,'ti-pray','prayer')}
