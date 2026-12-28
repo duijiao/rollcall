@@ -3698,3 +3698,23 @@ button.wg-cell { cursor: pointer; }
 .gp-add button, .gp-actions button { border: none; border-radius: 12px; background: #EEF3F1; color: #1F5C46; font-size: 14px; font-weight: 700; cursor: pointer; padding: 10px 16px; }
 .gp-actions button { flex: 1; min-height: 44px; }
 .gp-actions button.primary { flex: 2.4; background: #1F9E75; color: #fff; }
+
+/* 按月：连续服侍提醒 */
+.wg-streak { margin-bottom: 8px; padding: 10px 12px; border: 1px solid #F1D08A; border-radius: 14px; background: #FFF9EC; color: #3D2A06; }
+.wg-streak-title { display: flex; align-items: center; gap: 6px; color: #8A5300; font-size: 14px; font-weight: 700; }
+.wg-streak-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid #F5E2B5; }
+.wg-streak-row b { font-size: 14px; margin-right: 6px; }
+.wg-streak-row span { font-size: 12px; color: #8A5300; }
+.wg-streak-path { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.wg-streak-path > * { padding: 3px 8px; border: 1px solid #F1D08A; border-radius: 8px; background: #fff; color: #8A5300; font-family: inherit; font-size: 12px; font-style: normal; }
+.wg-streak-path button { cursor: pointer; }
+.wg-streak-path em { opacity: .65; }
+.wg-streak-more { width: 100%; margin-top: 6px; padding: 4px; border: none; background: none; color: #8A5300; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.wg-cell span.hot { padding: 0 4px; border-radius: 6px; background: #FDE9C3; color: #8A5300; }
+.gp-chip em { display: block; font-style: normal; font-size: 10px; font-weight: 700; color: #B45309; }
+.gp-chip.on em { color: #FFE3A8; }
+
+.wg-swap { flex-direction: row; min-height: 34px; gap: 0; }
+.wg-swap button { flex: 1; min-width: 0; height: 30px; padding: 0; border: none; background: none; color: #1F7A5A; font-size: 14px; cursor: pointer; }
+.wg-swap button:disabled { opacity: .25; }
+#monthlyEditorBody .wg-role { position: static; }
