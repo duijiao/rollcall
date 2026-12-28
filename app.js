@@ -1502,6 +1502,16 @@ function toggleHeaderWithSplash(change){
   }
   run.onfinish=()=>ghost.remove();
 }
+// 服侍卡片跟随顶部卡片变形：重绘后先回到旧样式，再过渡到新样式
+function morphServiceCards(){
+  const box=document.querySelector('#noticeSection .ws-cards');
+  if(!box) return;
+  box.classList.add('no-anim');
+  box.classList.toggle('open', headerCollapsed);
+  void box.offsetHeight;
+  box.classList.remove('no-anim');
+  box.classList.toggle('open', !headerCollapsed);
+}
 function toggleCollapse(){
   headerCollapsed=!headerCollapsed;
   try{ localStorage.setItem(LS_HEADER_COLLAPSED, headerCollapsed?'1':'0'); }catch(e){}
@@ -1510,6 +1520,7 @@ function toggleCollapse(){
     document.getElementById('collapseLabel').textContent=headerCollapsed?'展开':'收起';
     render();
   });
+  morphServiceCards();
 }
 
 // ── Auth ──────────────────────────────────────────────
@@ -1785,7 +1796,7 @@ function renderNotice(key){
   scheduleActionsEl = scheduleActionsEl || document.getElementById('scheduleActions'); // 重绘前先留住按钮
   sec.innerHTML=`
     <div class="ws-head"><div class="schedule-section-label">${title}</div></div>
-    <div class="ws-cards ${viewMode==='card'?'v-card':'v-list'}">
+    <div class="ws-cards ${viewMode==='card'?'v-card':'v-list'}${headerCollapsed?'':' open'}">
       ${card('主理',data.leader,'ti-microphone','leader')}
       ${card('证道',data.sermon,'ti-book','sermon')}
       ${card('祷告',data.prayer,'ti-pray','prayer')}
