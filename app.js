@@ -5237,8 +5237,10 @@ function renderExportTable(keys, titleStr, subStr, filename){
   ctx.strokeStyle='rgba(0,0,0,0.1)'; ctx.lineWidth=1.5;
   ctx.strokeRect(padX,hdrH,W-padX*2,dateRowH+roles.length*rowH);
 
+  const url=canvas.toDataURL('image/png');
   const a=document.createElement('a');
-  a.download=filename; a.href=canvas.toDataURL('image/png'); a.click();
+  a.download=filename; a.href=url; a.click();
+  return url;
 }
 
 function doExport(mode){
@@ -8142,20 +8144,182 @@ logout = async function() {
   render();
 };
 
+// ── 保存排班后的下一步：周保存 → 继续排下周 / 保存图片；整月排完 → 批量发提醒 ──
+let afterSave=null;
+function isMonthComplete(y,m){ return getSundaysOfMonth(y,m).every(d=>hasServing(toKey(d))); }
+function openAfterSave(state){
+  afterSave=Object.assign({},state);
+  setTimeout(pushAfterSaveState,400); // 等编辑页自己的后退完成后再占一条历史记录
+  renderAfterSave();
+  document.getElementById('afterSaveOverlay').classList.add('open');
+  if(afterSave.type==='month') loadAfterSaveRecipients(afterSave);
+}
+function pushAfterSaveState(){
+  if(afterSave && !history.state?.afterSave) history.pushState({...(history.state||{}), weekEditor:false, afterSave:true},'');
+  if(afterSave) afterSavePushed=true;
+}
+function hideAfterSave(){
+  afterSave=null;
+  afterSavePushed=false;
+  document.getElementById('afterSaveOverlay').classList.remove('open');
+}
+function closeAfterSave(){
+  if(!afterSave || afterSave.sending) return;
+  hideAfterSave();
+  if(history.state?.afterSave) history.back();
+}
+// 返回键只关弹窗，不退出网站；发送中不允许关
+let afterSavePushed=false;
+window.addEventListener('popstate',()=>{
+  if(!afterSave || history.state?.afterSave || !afterSavePushed) return;
+  afterSavePushed=false;
+  if(afterSave.sending) pushAfterSaveState(), afterSavePushed=true;
+  else hideAfterSave();
+});
+function afterSaveNextSunday(){ const d=weekEditorDate(afterSave.key); d.setDate(d.getDate()+7-d.getDay()); return d; }
+function afterSaveDateText(d){ return `${d.getMonth()+1}月${d.getDate()}日（${getDateNavLabel(d)}）`; }
+async function loadAfterSaveRecipients(state){
+  try{ await fetchReminderSubscribersFromRemote(); }
+  catch(e){ console.error('读取邮箱名单失败',e); state.loadError=true; }
+  // 本月有服侍的人（含主理/证道/祷告；已请假的不算）及次数
+  const counts=new Map();
+  getAllScheduleDatesOfMonth(state.year,state.month).forEach(d=>{
+    const key=toKey(d); if(!hasServing(key)) return;
+    const n=getNoticeForKey(key);
+    new Set([...Object.keys(weekServeMap(key)), ...[n.leader,n.sermon,n.prayer].map(canonName)])
+      .forEach(name=>{ if(name && name!=='（待上传）') counts.set(name,(counts.get(name)||0)+1); });
+  });
+  const people=[...counts].map(([name,n])=>({name,n,emails:reminderSubscribers.filter(s=>canonName(s.name)===name).map(s=>s.email)}))
+    .sort((a,b)=>b.n-a.n);
+  state.withMail=people.filter(p=>p.emails.length);
+  state.noMail=people.filter(p=>!p.emails.length);
+  state.loaded=true;
+  if(afterSave===state) renderAfterSave();
+}
+function renderAfterSave(){
+  const box=document.getElementById('afterSaveBox'), s=afterSave;
+  if(!s) return;
+  const date=weekEditorDate(s.key);
+  if(s.preview){
+    box.innerHTML=`<h3>排班图片</h3><p>已尝试下载；微信里请长按图片保存</p>
+      <img class="as-img" src="${s.preview}" alt="排班图片">
+      <button type="button" class="as-btn soft" data-act="backFromPreview">返回</button>`;
+    return;
+  }
+  if(s.type==='week'){
+    const next=afterSaveNextSunday();
+    box.innerHTML=`<div class="as-ok"><i class="ti ti-check"></i></div><h3>本周排班已保存</h3><p>${escapeHtml(afterSaveDateText(date))}</p>
+      <button type="button" class="as-next" data-act="next"><span><small>下一周</small><b>${escapeHtml(afterSaveDateText(next))}</b><small>${hasServing(toKey(next))?'已排班':'还没有排班'}</small></span><i class="ti ti-chevron-right"></i></button>
+      <button type="button" class="as-btn primary" data-act="next"><i class="ti ti-calendar-plus"></i>继续排下周</button>
+      <div class="as-two">
+        <button type="button" class="as-btn soft" data-act="image"><i class="ti ti-photo-down"></i>保存图片</button>
+        <button type="button" class="as-btn soft" data-act="close"><i class="ti ti-clock"></i>暂不排班</button>
+      </div>`;
+    return;
+  }
+  const monthText=`${s.month+1}月`;
+  let list;
+  if(!s.loaded) list='<div class="as-more">正在读取邮箱名单…</div>';
+  else if(s.loadError) list='<div class="as-warn"><i class="ti ti-alert-circle"></i>邮箱名单读取失败，请检查网络后重试</div>';
+  else {
+    const shown=s.expanded?s.withMail:s.withMail.slice(0,5);
+    list=shown.map(p=>`<div class="as-person"><i class="ti ti-circle-check-filled"></i><b>${escapeHtml(p.name)}</b><small>${p.n} 次</small></div>`).join('')
+      +(s.withMail.length>5?`<button type="button" class="as-more" data-act="expand">${s.expanded?'收起':`还有 ${s.withMail.length-5} 人`}</button>`:'')
+      +(s.withMail.length?'':'<div class="as-more">本月服侍的人都还没有登记邮箱</div>')
+      +(s.noMail.length?`<div class="as-warn"><i class="ti ti-alert-circle"></i><span>${s.noMail.length} 人没有登记邮箱，需另行通知：${s.noMail.map(p=>escapeHtml(p.name)).join('、')}</span></div>`:'');
+  }
+  const notThisMonth=!isCurrentCalendarMonth(s);
+  const count=s.loaded&&!s.loadError?s.withMail.length:0;
+  const sendText=s.sending?'发送中…':s.result?s.result:s.loadError?'重新读取名单':`一键发送（${count} 人）`;
+  const disabled=s.sending||s.done||!s.loaded||(!s.loadError&&!count);
+  box.innerHTML=`<button type="button" class="as-x" data-act="close" aria-label="关闭"><i class="ti ti-x"></i></button>
+    <div class="as-ok mail"><i class="ti ti-mail-forward"></i></div><h3>批量发送排班提醒？</h3><p>${monthText}排班已排完</p>
+    <div class="as-list">${list}</div>
+    ${notThisMonth?`<div class="as-note">邮件内容由云端生成，提前排班时发出的可能仍是本月排班。建议先在邮箱名单里给自己「发排班」确认一次。</div>`:''}
+    <button type="button" class="as-btn primary" data-act="send" ${disabled?'disabled':''}><i class="ti ti-send"></i>${escapeHtml(sendText)}</button>
+    <button type="button" class="as-btn soft" data-act="image" ${s.sending?'disabled':''}><i class="ti ti-photo-down"></i>${s.done?'保存本月图片':'暂不发送，保存图片'}</button>`;
+}
+function isCurrentCalendarMonth(s){ const t=new Date(); return s.year===t.getFullYear() && s.month===t.getMonth(); }
+function saveAfterSaveImage(){
+  const s=afterSave, d=weekEditorDate(s.key), y=d.getFullYear(), m=d.getMonth();
+  const week=s.type==='week';
+  const keys=week?[s.key]:getAllScheduleDatesOfMonth(y,m).map(toKey).filter(hasServing);
+  s.preview=renderExportTable(keys, `${y}年${ZH_MONTHS[m]}月份敬拜排班表`,
+    week?afterSaveDateText(d):`本月全部 ${keys.length} 场排班`,
+    week?`排班_${m+1}月${d.getDate()}日.png`:`排班_${y}年${m+1}月全部.png`);
+  renderAfterSave();
+}
+async function sendAfterSaveReminders(){
+  const s=afterSave;
+  if(s.loadError){ s.loadError=false; s.loaded=false; renderAfterSave(); return loadAfterSaveRecipients(s); }
+  if(s.sending||s.done) return;
+  if(!isSupabaseEnabled()){ showToast('未配置 Supabase，无法发送'); return; }
+  if(!isCurrentCalendarMonth(s) && !confirm(`现在排的是 ${s.month+1} 月，邮件里可能仍是本月排班。确定发送吗？`)) return;
+  const emails=[...new Set(s.withMail.flatMap(p=>p.emails))];
+  s.sending=true; renderAfterSave();
+  try{
+    if(!(await s.synced)) throw new Error('排班还没有同步到云端');
+    const first=await requestBatchReminderEmails('scheduleOnly', emails);
+    let sent=first.sent||0, failed=Array.isArray(first.failed)?first.failed:[];
+    if(failed.length){ // 只对失败的邮箱重试一次
+      try{
+        const again=await requestBatchReminderEmails('scheduleOnly', failed.map(f=>f.email));
+        sent+=again.sent||0; failed=Array.isArray(again.failed)?again.failed:[];
+      }catch(e){ console.error('重试发送失败',e); }
+    }
+    s.done=true;
+    s.result=failed.length?`已发 ${sent} 封，失败 ${failed.length} 封`:`已发送 ${sent} 封`;
+    showToast(failed.length?`⚠️ 发送失败：${failed.map(f=>f.email).join('、')}`:`✅ 已发送 ${sent} 封排班提醒`, 4000);
+  }catch(e){
+    console.error('批量发送排班提醒失败',e);
+    showToast(`❌ 发送失败：${e.message||'请检查网络后重试'}`, 4000);
+  }
+  s.sending=false;
+  if(afterSave===s) renderAfterSave();
+}
+function onAfterSaveClick(e){
+  const act=e.target.closest('[data-act]')?.dataset.act;
+  if(!act||!afterSave) return;
+  if(act==='close') closeAfterSave();
+  else if(act==='next'){
+    const next=afterSaveNextSunday();
+    hideAfterSave();
+    // 用编辑页的历史记录替换弹窗的，避免异步后退把刚打开的编辑页关掉
+    if(history.state?.afterSave) history.replaceState({weekEditor:true},'');
+    selectedSunday=next; render(); openAddDrawer();
+  }
+  else if(act==='image') saveAfterSaveImage();
+  else if(act==='backFromPreview'){ afterSave.preview=''; renderAfterSave(); }
+  else if(act==='expand'){ afterSave.expanded=!afterSave.expanded; renderAfterSave(); }
+  else if(act==='send') sendAfterSaveReminders();
+}
+
 const _localSaveEdit = saveEdit;
 saveEdit = async function() {
+  const mode=editMode, key=editKey, date=weekEditorDate(key);
+  const year=date.getFullYear(), month=date.getMonth();
+  const wasComplete=isMonthComplete(year,month);
   _localSaveEdit();
+  let synced;
+  const syncResult=new Promise(resolve=>synced=resolve);
+  // 只有按周排班页弹「下一步」；单个岗位的修改弹窗不弹
+  if(mode==='add' && hasServing(key)){
+    const monthDone=date.getDay()===0 && !wasComplete && isMonthComplete(year,month);
+    openAfterSave({type:monthDone?'month':'week', key, year, month, synced:syncResult});
+  }
   // Refresh monthly editor view if it's open
   if(document.getElementById('monthlyEditorOverlay').classList.contains('open'))
     renderMonthlyEditor();
-  if (!initSupabaseClient()) return;
+  if (!initSupabaseClient()) { synced(false); return; }
   try {
     await upsertRemoteAppState({
       schedule_data: deepClone(scheduleData),
       rotation_config: normalizeRotationConfig(rotationConfig),
     });
+    synced(true);
     showToast('☁️ 排班与人员库已同步到云端');
   } catch (e) {
+    synced(false);
     console.error('同步排班失败', e);
     showToast('排班已保存到本地，但云端同步失败');
   }
