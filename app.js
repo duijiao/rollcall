@@ -1412,7 +1412,7 @@ const APP_VERSE_MIN_MS = 4000; // 经文卡片最少显示时间
 const appLoaderStartedAt = Date.now();
 
 // ── 收起 / 展开：高度过渡 + 内容淡入 ──────────────────
-function animateToggle(id, change){
+function animateToggle(id, change, fixedTiming){
   const el=document.getElementById(id);
   if(!el || matchMedia('(prefers-reduced-motion: reduce)').matches){ change(); return; }
   const from=el.offsetHeight;                 // 动画中途再点，从当前高度接着走
@@ -1420,7 +1420,7 @@ function animateToggle(id, change){
   change();
   const to=el.offsetHeight;
   if(from===to) return;
-  const timing={duration:Math.min(420,240+Math.abs(to-from)/4), easing:'cubic-bezier(.22,.8,.24,1)'};
+  const timing=fixedTiming || {duration:Math.min(420,240+Math.abs(to-from)/4), easing:'cubic-bezier(.22,.8,.24,1)'};
   el._toggleAnim=el.animate([
     {height:from+'px', minHeight:0, overflow:'hidden'},
     {height:to+'px',   minHeight:0, overflow:'hidden'}
@@ -1456,10 +1456,55 @@ function updateBibleCollapseUI(){
 }
 
 // ── Collapse ──────────────────────────────────────────
+// ── 顶部卡片背景：从右上角泼墨铺开（图片本身不缩放）──
+const SPLASH_TIMING={duration:500, easing:'cubic-bezier(.3,.6,.3,1)'};
+function splashShape(w,h,scale){
+  const reach=Math.hypot(w,h)*scale;
+  const pts=[`${w+40}px -40px`];
+  for(let i=0;i<=150;i++){
+    const ang=(60+i)*Math.PI/180;
+    // 几道甩开的水花（圆头）+ 起伏的毛边
+    const spike=[[38,.3],[62,.22],[91,.34],[117,.2]].reduce((s,[c,v])=>s+v*Math.exp(-((i-c)**2)/14),0);
+    const k=1.14+spike+.035*Math.sin(i*.73)+.025*Math.sin(i*1.9+1)+.018*Math.sin(i*4.1);
+    pts.push(`${(w+Math.cos(ang)*reach*k).toFixed(1)}px ${(Math.sin(ang)*reach*k).toFixed(1)}px`);
+  }
+  return `polygon(${pts.join(',')})`;
+}
+function snapshotHeaderBg(bg){
+  const s=getComputedStyle(bg), g=document.createElement('div');
+  g.className='hcb-ghost'; g.setAttribute('aria-hidden','true');
+  ['backgroundImage','backgroundSize','backgroundPosition','backgroundRepeat','opacity','maskImage','webkitMaskImage']
+    .forEach(p=>{ g.style[p]=s[p]; });
+  const veil=getComputedStyle(bg,'::after');
+  g.style.setProperty('--veil', veil.display==='none' ? 'none' : veil.backgroundImage);
+  g.style.width=bg.offsetWidth+'px'; g.style.height=bg.offsetHeight+'px';
+  g.style.left=bg.offsetLeft+'px'; g.style.top=bg.offsetTop+'px';
+  return g;
+}
+function toggleHeaderWithSplash(change){
+  const card=document.getElementById('headerCard'), bg=document.getElementById('headerCardBg');
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  card.querySelectorAll('.hcb-ghost').forEach(g=>g.remove());
+  bg.getAnimations().forEach(x=>x.cancel());
+  const ghost=!still && card.classList.contains('has-bg') ? snapshotHeaderBg(bg) : null;
+  animateToggle('headerCard', change, SPLASH_TIMING);
+  if(!ghost) return;
+  bg.after(ghost);
+  const w=ghost.offsetWidth, h=ghost.offsetHeight;
+  let run;
+  if(!headerCollapsed){           // 展开：整图泼过来，原来的一角淡出
+    bg.animate([{clipPath:splashShape(bg.offsetWidth,bg.offsetHeight,0)},{clipPath:splashShape(bg.offsetWidth,bg.offsetHeight,1)}], SPLASH_TIMING);
+    run=ghost.animate([{opacity:ghost.style.opacity},{opacity:0}], {...SPLASH_TIMING, fill:'forwards'});
+  }else{                          // 收起：整图退回右上角，柔和的一角淡入
+    bg.animate([{opacity:0},{opacity:getComputedStyle(bg).opacity}], SPLASH_TIMING);
+    run=ghost.animate([{clipPath:splashShape(w,h,1)},{clipPath:splashShape(w,h,0)}], {...SPLASH_TIMING, fill:'forwards'});
+  }
+  run.onfinish=()=>ghost.remove();
+}
 function toggleCollapse(){
   headerCollapsed=!headerCollapsed;
   try{ localStorage.setItem(LS_HEADER_COLLAPSED, headerCollapsed?'1':'0'); }catch(e){}
-  animateToggle('headerCard', ()=>{
+  toggleHeaderWithSplash(()=>{
     document.getElementById('headerCard').classList.toggle('hc3',headerCollapsed);
     document.getElementById('collapseLabel').textContent=headerCollapsed?'展开':'收起';
     render();
