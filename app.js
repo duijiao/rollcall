@@ -1771,8 +1771,12 @@ function renderMyEntry(){
   const open=!headerCollapsed, arrow='<i class="ti ti-chevron-right"></i>';
   const av=`<span class="my-entry-av">${me?escapeHtml(me.slice(0,1)):'<i class="ti ti-user"></i>'}</span>`;
   const text=(title,sub)=>`<span class="my-entry-text"><b>${title}</b><small>${sub}</small></span>`;
-  box.className='my-entry'+(open?' open':'')+(me && !open?' slim':'');
-  if(!me){ box.innerHTML=av+text('我的排班','点这里选择你的名字，查看个人排班')+arrow; return; }
+  box.className='my-entry'+(open?' open':'')+(!open?' slim':'');
+  if(!me){
+    box.innerHTML=av+(open ? text('我的排班','点这里选择你的名字，查看个人排班')
+      : '<span class="my-entry-text"><b>我的排班</b><span class="my-entry-none">点击选择名字</span></span>')+arrow;
+    return;
+  }
   const name=escapeHtml(me);
   if(!next){
     box.innerHTML=open
