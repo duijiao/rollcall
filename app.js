@@ -1390,6 +1390,11 @@ function describeMonthDates(y,m){
 
 // ── State ─────────────────────────────────────────────
 let selectedSunday=null, pickerYear=new Date().getFullYear(), headerCollapsed=true, isAdmin=false, viewMode='list';
+// 记住顶部卡片的收起 / 展开状态
+const LS_HEADER_COLLAPSED='ws_header_collapsed';
+try{ headerCollapsed = localStorage.getItem(LS_HEADER_COLLAPSED) !== '0'; }catch(e){}
+document.getElementById('headerCard').classList.toggle('hc3',headerCollapsed);
+document.getElementById('collapseLabel').textContent=headerCollapsed?'展开':'收起';
 
 // ── View mode toggle ──────────────────────────────────
 function setViewMode(mode){
@@ -1453,6 +1458,7 @@ function updateBibleCollapseUI(){
 // ── Collapse ──────────────────────────────────────────
 function toggleCollapse(){
   headerCollapsed=!headerCollapsed;
+  try{ localStorage.setItem(LS_HEADER_COLLAPSED, headerCollapsed?'1':'0'); }catch(e){}
   animateToggle('headerCard', ()=>{
     document.getElementById('headerCard').classList.toggle('hc3',headerCollapsed);
     document.getElementById('collapseLabel').textContent=headerCollapsed?'展开':'收起';

@@ -3358,10 +3358,11 @@ body:has(#editOverlay.open) .sched-fab { display: none; }
 #headerCard.hc3 { position: relative; display: block; margin: 12px 12px 14px; padding: 9px 8px 9px; border: 1px solid #E7ECEA; border-radius: 20px; background: #fff; box-shadow: 0 4px 14px rgba(20,60,45,.07); overflow: hidden; }
 #headerCard.hc3 > .date-info-card { display: none !important; }
 /* 收起时：背景图只在顶部淡淡露出，展开时向下铺开 */
-#headerCard > .header-card-bg { bottom: auto; height: 100%; transition: height .4s cubic-bezier(.22,.8,.24,1), opacity .4s; }
-#headerCard.hc3 > .header-card-bg { height: 92px; }
-#headerCard.hc3.has-bg > .header-card-bg { opacity: .7; }
-#headerCard.hc3 > .header-card-bg::after { background: linear-gradient(90deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,.4) 55%, rgba(255,255,255,.1) 100%); }
+#headerCard > .header-card-bg { left: auto; bottom: auto; width: 100%; height: 100%; transition: width .4s cubic-bezier(.22,.8,.24,1), height .4s cubic-bezier(.22,.8,.24,1), opacity .4s; }
+/* 收起时只在右上角露一角，左边保持纯白 */
+#headerCard.hc3 > .header-card-bg { width: 62%; height: 92px; background-position: right 30%; -webkit-mask-image: radial-gradient(120% 110% at 100% 0, #000 35%, transparent 80%); mask-image: radial-gradient(120% 110% at 100% 0, #000 35%, transparent 80%); }
+#headerCard.hc3.has-bg > .header-card-bg { opacity: .9; }
+#headerCard.hc3 > .header-card-bg::after { display: none; }
 #headerCard.hc3 > .hcb-bar { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { #headerCard > .header-card-bg { transition: none; } }
 #headerCard:not(.hc3) > .hcb-bar { display: none; }
