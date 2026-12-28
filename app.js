@@ -820,14 +820,14 @@ function isSermonSectionCollapsed(key) {
 function toggleSermonSectionCollapse(key) {
   sermonCollapsedByDate[key] = !isSermonSectionCollapsed(key);
   persistSermonCollapsed();
-  renderSermonPassages(key);
+  animateToggle('sermonPassageSection', () => renderSermonPassages(key));
 }
 function isSermonExtraCollapsed(key) {
   return sermonExtrasCollapsedByDate[key] !== false;
 }
 function toggleSermonExtraCollapse(key) {
   sermonExtrasCollapsedByDate[key] = !isSermonExtraCollapsed(key);
-  renderSermonPassages(key);
+  animateToggle('sermonPassageSection', () => renderSermonPassages(key));
 }
 function getSafeExternalUrl(url) {
   const val = String(url || '').trim();
@@ -1406,9 +1406,27 @@ const APP_LOADER_MIN_MS = 400;
 const APP_VERSE_MIN_MS = 4000; // 经文卡片最少显示时间
 const appLoaderStartedAt = Date.now();
 
+// ── 收起 / 展开：高度过渡 + 内容淡入 ──────────────────
+function animateToggle(id, change){
+  const el=document.getElementById(id);
+  if(!el || matchMedia('(prefers-reduced-motion: reduce)').matches){ change(); return; }
+  const from=el.offsetHeight;                 // 动画中途再点，从当前高度接着走
+  el._toggleAnim?.cancel();
+  change();
+  const to=el.offsetHeight;
+  if(from===to) return;
+  const timing={duration:Math.min(420,240+Math.abs(to-from)/4), easing:'cubic-bezier(.22,.8,.24,1)'};
+  el._toggleAnim=el.animate([
+    {height:from+'px', minHeight:0, overflow:'hidden'},
+    {height:to+'px',   minHeight:0, overflow:'hidden'}
+  ], timing);
+  [...el.children].forEach(child=>{
+    if(child.offsetHeight && !child.classList.contains('header-card-bg')) child.animate([{opacity:.25},{opacity:1}], timing);
+  });
+}
 function toggleBible(){
   bibleCollapsed = !bibleCollapsed;
-  updateBibleCollapseUI();
+  animateToggle('bibleCard', updateBibleCollapseUI);
 }
 function hideAppLoader(){
   const loader = document.getElementById('appLoader');
@@ -1435,9 +1453,11 @@ function updateBibleCollapseUI(){
 // ── Collapse ──────────────────────────────────────────
 function toggleCollapse(){
   headerCollapsed=!headerCollapsed;
-  document.getElementById('headerCard').classList.toggle('hc3',headerCollapsed);
-  document.getElementById('collapseLabel').textContent=headerCollapsed?'展开':'收起';
-  render();
+  animateToggle('headerCard', ()=>{
+    document.getElementById('headerCard').classList.toggle('hc3',headerCollapsed);
+    document.getElementById('collapseLabel').textContent=headerCollapsed?'展开':'收起';
+    render();
+  });
 }
 
 // ── Auth ──────────────────────────────────────────────

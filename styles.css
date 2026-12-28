@@ -3356,7 +3356,14 @@ body:has(#editOverlay.open) .sched-fab { display: none; }
 
 /* ── 顶部日期卡片（样式B） ────────────────────────── */
 #headerCard.hc3 { position: relative; display: block; margin: 12px 12px 14px; padding: 9px 8px 9px; border: 1px solid #E7ECEA; border-radius: 20px; background: #fff; box-shadow: 0 4px 14px rgba(20,60,45,.07); overflow: hidden; }
-#headerCard.hc3 > .header-card-bg, #headerCard.hc3 > .date-info-card { display: none !important; }
+#headerCard.hc3 > .date-info-card { display: none !important; }
+/* 收起时：背景图只在顶部淡淡露出，展开时向下铺开 */
+#headerCard > .header-card-bg { bottom: auto; height: 100%; transition: height .4s cubic-bezier(.22,.8,.24,1), opacity .4s; }
+#headerCard.hc3 > .header-card-bg { height: 92px; }
+#headerCard.hc3.has-bg > .header-card-bg { opacity: .7; }
+#headerCard.hc3 > .header-card-bg::after { background: linear-gradient(90deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,.4) 55%, rgba(255,255,255,.1) 100%); }
+#headerCard.hc3 > .hcb-bar { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { #headerCard > .header-card-bg { transition: none; } }
 #headerCard:not(.hc3) > .hcb-bar { display: none; }
 #headerCard.hc3 > .collapse-tab { margin: 6px 0 -3px; padding: 3px 0; border: none; background: none; box-shadow: none; }
 #headerCard.hc3 > .collapse-tab i { transform: rotate(180deg); }
