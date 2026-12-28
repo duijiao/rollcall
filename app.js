@@ -88,6 +88,29 @@ function cssUrl(url) {
   return 'url("' + String(url).replace(/["\\\n\r]/g, c => encodeURIComponent(c)) + '")';
 }
 
+// ── 同一个人的不同写法 → 统一成一个名字 ──────────────
+// 以后遇到同样情况，在这里加一行：'别的写法': '统一显示的名字'
+const PERSON_ALIASES={ '吴家乐':'家乐' };
+function canonName(name){
+  const n=String(name||'').trim();
+  return Object.prototype.hasOwnProperty.call(PERSON_ALIASES,n) ? PERSON_ALIASES[n] : n;
+}
+function canonNames(list){ return [...new Set((list||[]).map(canonName).filter(Boolean))]; }
+// 把已载入的数据里的旧写法换成统一名字（本地数据载入后、云端数据载入后各调用一次）
+function applyPersonAliases(){
+  Object.values(scheduleData||{}).forEach(rows=>(rows||[]).forEach(row=>{
+    if(!Array.isArray(row.persons)) return;
+    row.persons=canonNames(row.persons);
+    row.name=row.persons.join('/');
+    if(row.leavePersons) row.leavePersons=canonNames(row.leavePersons);
+  }));
+  const lib=rotationConfig?.peopleByRole||{};
+  Object.keys(lib).forEach(role=>{ lib[role]=canonNames(lib[role]); });
+  // 轮流名单按顺序排班，只改名字，不去重，避免打乱轮次
+  ['leader','prayer'].forEach(k=>{ const c=rotationConfig?.[k]; if(Array.isArray(c?.list)) c.list=c.list.map(canonName); });
+  Object.keys(sermonByDate||{}).forEach(k=>{ sermonByDate[k]=canonName(sermonByDate[k]); });
+}
+
 function getRotationPerson(cfg, key) {
   const base = new Date(cfg.base + 'T00:00:00');
   const cur  = new Date(key + 'T00:00:00');
@@ -1366,7 +1389,7 @@ function describeMonthDates(y,m){
 }
 
 // ── State ─────────────────────────────────────────────
-let selectedSunday=null, pickerYear=new Date().getFullYear(), headerCollapsed=false, isAdmin=false, viewMode='list';
+let selectedSunday=null, pickerYear=new Date().getFullYear(), headerCollapsed=true, isAdmin=false, viewMode='list';
 
 // ── View mode toggle ──────────────────────────────────
 function setViewMode(mode){
@@ -1412,7 +1435,7 @@ function updateBibleCollapseUI(){
 // ── Collapse ──────────────────────────────────────────
 function toggleCollapse(){
   headerCollapsed=!headerCollapsed;
-  document.getElementById('headerCard').classList.toggle('collapsed',headerCollapsed);
+  document.getElementById('headerCard').classList.toggle('hc3',headerCollapsed);
   document.getElementById('collapseLabel').textContent=headerCollapsed?'展开':'收起';
   render();
 }
@@ -1525,7 +1548,7 @@ function shiftPersonMonth(delta){
 const LS_MY_NAME='churchMyScheduleName';
 const PN_DEFAULT_COUNT=6;
 let pickingMyName=false;
-function getMyName(){ try{ return localStorage.getItem(LS_MY_NAME)||''; }catch(e){ return ''; } }
+function getMyName(){ try{ return canonName(localStorage.getItem(LS_MY_NAME)); }catch(e){ return ''; } }
 function setMyName(name){
   try{ localStorage.setItem(LS_MY_NAME,name); }catch(e){}
   renderMyEntry(); renderPersonChips();
@@ -1664,6 +1687,17 @@ function pickMonth(y,m){ closeMonthPicker(); const s=getSundaysOfMonth(y,m); sel
 function shiftMonth(d){ const n=new Date(selectedSunday.getFullYear(),selectedSunday.getMonth()+d,1); const s=getSundaysOfMonth(n.getFullYear(),n.getMonth()); selectedSunday=s.length?s[0]:n; render(); }
 
 // ── Notice ────────────────────────────────────────────
+// 视图切换/月排班/导出按钮放在「服侍」标题行；该板块隐藏时退回原位置，避免按钮消失
+let scheduleActionsEl=null;
+function placeScheduleActions(){
+  scheduleActionsEl = scheduleActionsEl || document.getElementById('scheduleActions');
+  const sec=document.getElementById('noticeSection'), home=document.querySelector('.schedule-head');
+  if(!scheduleActionsEl || !sec || !home) return;
+  const slot=sec.querySelector('.ws-head');
+  const target=(slot && getComputedStyle(sec).display!=='none') ? slot : home;
+  if(scheduleActionsEl.parentNode!==target) target.appendChild(scheduleActionsEl);
+}
+window.addEventListener('resize', placeScheduleActions);
 function renderNotice(key){
   const sec=document.getElementById('noticeSection');
   const d=selectedSunday, dateStr=`${d.getMonth()+1}月${d.getDate()}日（${getDateNavLabel(d)}）`;
@@ -1676,6 +1710,7 @@ function renderNotice(key){
       <b>${escapeHtml(value==='（待上传）'?'待定':(value||'待定'))}</b>
       <span>${label}</span>
     </button>`;
+  scheduleActionsEl = scheduleActionsEl || document.getElementById('scheduleActions'); // 重绘前先留住按钮
   sec.innerHTML=`
     <div class="ws-head"><div class="schedule-section-label">${title}</div></div>
     <div class="ws-cards">
@@ -1683,6 +1718,7 @@ function renderNotice(key){
       ${card('证道',data.sermon,'ti-book','sermon')}
       ${card('祷告',data.prayer,'ti-pray','prayer')}
     </div>`;
+  placeScheduleActions();
 }
 const LS_WEEKLY_NOTICE_SHOWN='churchWeeklyNoticeShown';
 // 每天第一次进入网站时，居中弹出本周通知
@@ -4176,7 +4212,7 @@ function buildScheduleListCard(key,shifts){
   }).join('');
   card.innerHTML=`
     <button type="button" class="sl-head" onclick="openMonthOverview()" title="查看本月所有排班">
-      <span class="sl-date">${d.getMonth()+1}月${d.getDate()}日（${d.getDay()===0?'主日':escapeHtml(getDateNavLabel(d))}）</span>
+      <span class="sl-date">敬拜赞美（${d.getMonth()+1}月${d.getDate()}日）</span>
       <span class="sl-total">共 ${total} 人<i class="ti ti-chevron-right"></i></span>
     </button>${rows}`;
   return card;
@@ -4186,13 +4222,11 @@ function render(){
   const sundays=getAllScheduleDatesOfMonth(year,month);
   const now=new Date();
   const zhWeek=['主日','周一','周二','周三','周四','周五','周六'];
-  document.getElementById('hdrDay').textContent=headerCollapsed ? ZH_MONTHS[month]+'月份' : `${now.getMonth()+1}月${now.getDate()}日`;
+  document.getElementById('hdrDay').textContent=`${now.getMonth()+1}月${now.getDate()}日`;
   const wt=document.getElementById('hdrWeekdayTag'); if(wt) wt.textContent = zhWeek[now.getDay()];
   const todayLabelEl=document.getElementById('hdrTodayLabel');
 if(todayLabelEl){
-  todayLabelEl.textContent = headerCollapsed
-    ? `今天·${now.getMonth()+1}月${now.getDate()}日·${zhWeek[now.getDay()]}`
-    : '今天';
+  todayLabelEl.textContent = '今天';
 }
   document.getElementById('hdrInfo').innerHTML=getSundayCountdownHtml();
   applyHeaderCardStyle();
@@ -4216,10 +4250,19 @@ if(todayLabelEl){
     const filled=(scheduleData[toKey(s)]||[]).some(x=>x.persons && x.persons.length);
     p.className='sunday-pill'+(a?' active':'')+(isCustom?' custom-date':'')+(!a&&toKey(s)===thisKey?' this-week':'');
     const delBtn=(isCustom&&isAdmin)?`<button class="s-del-btn" onclick="event.stopPropagation();removeCustomEventDate('${toKey(s)}')" title="删除这个日期"><i class="ti ti-x"></i></button>`:'';
-    p.innerHTML=`<span class="s-num">${s.getDate()}</span><span class="s-label">${getDateNavLabel(s)}</span><span class="hcb-dot ${filled?'ok':'no'}" title="${filled?'已排班':'未排班'}"></span>${delBtn}`;
+    p.innerHTML=`<span class="s-num">${s.getDate()}</span><span class="s-label">${getDateNavLabel(s)}</span>${headerCollapsed ? `<span class="hcb-dot ${filled?'ok':'no'}" title="${filled?'已排班':'未排班'}"></span>` : (a?'<span class="s-dot"></span>':'')}${delBtn}`;
     p.onclick=()=>{selectedSunday=s;render();};
     nav.appendChild(p);
   });
+  // 展开状态沿用源码样式：管理员在日期条末尾添加特别日期
+  if(isAdmin && !headerCollapsed){
+    const addBtn=document.createElement('button');
+    addBtn.className='sunday-pill-add';
+    addBtn.title='添加特别聚会日期';
+    addBtn.innerHTML='<i class="ti ti-plus"></i>';
+    addBtn.onclick=(e)=>{ e.stopPropagation(); addCustomEventDate(); };
+    nav.appendChild(addBtn);
+  }
   // 日期多到放不下时，让选中的日期保持可见
   const on=nav.querySelector('.sunday-pill.active');
   if(on) nav.scrollLeft=on.offsetLeft-nav.offsetLeft-(nav.clientWidth-on.offsetWidth)/2;
@@ -4521,8 +4564,9 @@ function loadPinyinLib(){
 function matchPersonKeyword(name){
   const kw=weekEditor.keyword.trim().toLowerCase().replace(/\s+/g,'');
   if(!kw) return true;
-  if(name.toLowerCase().includes(kw)) return true;
-  return !!(window.pinyinPro && window.pinyinPro.match(name,kw));
+  // 用别名（如全名）搜索也能找到
+  return [name, ...Object.keys(PERSON_ALIASES).filter(a=>PERSON_ALIASES[a]===name)]
+    .some(n=>n.toLowerCase().includes(kw) || !!(window.pinyinPro && window.pinyinPro.match(n,kw)));
 }
 
 // ── 连续排班提醒：连续 3 个主日（同岗位或不同岗位）都有服侍时提示排班人员 ──
@@ -4903,7 +4947,7 @@ function togglePerson(role,name){
 }
 function addCustomPerson(role){
   const inp=document.getElementById(`inp-${role}`);
-  const name=inp.value.trim(); if(!name) return;
+  const name=canonName(inp.value); if(!name) return;
   if(!customPeople[role]) customPeople[role]=[];
   unmarkPersonRemoved(role, name);  // allow re-adding previously deleted people
   addRolePeopleToLibrary(role, name);
@@ -6077,6 +6121,7 @@ function applySectionOrderAndVisibility() {
     el.style.order = idx;
   });
   if (bannerEl) bannerEl.style.order = '';
+  placeScheduleActions();
 }
 
 // ── Leave requests (self-service) ─────────────────────
@@ -6100,7 +6145,7 @@ function normalizeLeaveRequests(raw) {
     id: item?.id || (Date.now() + '_' + Math.random().toString(36).slice(2, 8)),
     key: item?.key || '',
     role: item?.role || '',
-    name: item?.name || '',
+    name: canonName(item?.name),
     reason: item?.reason || '',
     status: ['pending', 'approved', 'declined'].includes(item?.status) ? item.status : 'pending',
     createdAt: item?.createdAt || new Date().toISOString(),
@@ -6146,7 +6191,7 @@ function normalizeReminderSubscribers(raw) {
   const seen = new Set();
   return raw.map(item => ({
     email: String(item?.email || '').trim().toLowerCase(),
-    name: String(item?.name || (Array.isArray(item?.watchNames) ? item.watchNames[0] : '') || '').trim(),
+    name: canonName(item?.name || (Array.isArray(item?.watchNames) ? item.watchNames[0] : '') || ''),
     token: String(item?.token || '').trim(),
     addedAt: item?.addedAt || new Date().toISOString(),
   })).filter(item => {
@@ -7301,6 +7346,7 @@ function applyRemoteAppState(row) {
   sermonByDate = normalizeSimpleMap(row?.sermon_by_date || sermonByDate);
   songData = normalizeSongData(row?.song_data || songData);
   scheduleData = normalizeScheduleData(row?.schedule_data || scheduleData);
+  applyPersonAliases();
   sermonPassagesByDate = normalizeSimpleMap(row?.sermon_passages_by_date || sermonPassagesByDate);
   sermonThemesByDate = normalizeSimpleMap(row?.sermon_themes_by_date || sermonThemesByDate);
   sermonAudioByDate = normalizeSimpleMap(row?.sermon_audio_by_date || sermonAudioByDate);
@@ -8122,6 +8168,7 @@ async function bootstrapApp() {
   loadSongLibSongbooks();
   loadSongLibSupabaseConfig();
   loadSettings();
+  applyPersonAliases();
   applySettingsToDOM();
   syncResponsiveLayout();
 
