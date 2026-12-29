@@ -9069,9 +9069,17 @@ function nyStackParts(){
 }
 function showNewYearOnTop(on){
   const [stack,banner]=nyStackParts();
+  if(stack.classList.contains('gone')===!on) return;
+  const before=getComputedStyle(banner);
+  const from={transform:before.transform, zIndex:before.zIndex};
+  banner.getAnimations().forEach(x=>x.cancel());
   stack.classList.toggle('gone', !on);
-  banner.setAttribute('aria-hidden', on?'false':'true');
-  banner.tabIndex=on?0:-1;
+  banner.setAttribute('aria-label', on?'查看新年贺卡':'把新年贺卡翻到前面');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const after=getComputedStyle(banner), to={transform:after.transform, zIndex:after.zIndex};
+  const side='translateX(-92%) rotate(-7deg)';   // 先抽到左边，再插到后面（或前面）
+  banner.animate([from,{transform:side,zIndex:from.zIndex,offset:.48},{transform:side,zIndex:to.zIndex,offset:.52},to],
+    {duration:650, easing:'ease-in-out'});
 }
 function stopNewYearAuto(){ clearTimeout(nyStackTimer); nyStackTimer=null; }
 // 等骨架屏收起、弹窗关掉以后才开始计时
@@ -9112,5 +9120,12 @@ function syncNewYearStack(){
     stopNewYearAuto();                               // 自己滑过就不再自动切换
     showNewYearOnTop(dx>0);
   }, {passive:true});
+  // 点后面露出的那条边：先翻到前面，不直接开弹窗
+  stack.addEventListener('click', e=>{
+    if(!stack.classList.contains('on') || !stack.classList.contains('gone') || !e.target.closest('#nyBanner')) return;
+    e.stopPropagation(); e.preventDefault();
+    stopNewYearAuto();
+    showNewYearOnTop(true);
+  }, true);
   syncNewYearStack();
 })();
