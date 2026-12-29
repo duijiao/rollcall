@@ -3773,3 +3773,9 @@ button.wg-cell { cursor: pointer; }
 #swapUndo span { flex: 1; }
 #swapUndo button { min-height: 40px; padding: 0 14px; border: 0; background: none; color: #7ee2b8; font: 700 15px inherit; font-family: inherit; }
 #editOverlay.swapping .we-page.month > .we-month { padding-bottom: 320px; }
+.swap-card { width: 100%; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 12px 14px; border: 2px solid #e8913c; border-radius: 16px; background: #fff4e9; color: #8a4a14; text-align: left; font-family: inherit; cursor: pointer; }
+.swap-card-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #e8913c; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.swap-card-text { flex: 1; }
+.swap-card-text b { display: block; font-size: 16px; }
+.swap-card-text small { display: block; font-size: 12px; color: #6f6d66; }
+.swap-card.on { background: #fff; border-width: 1px; }

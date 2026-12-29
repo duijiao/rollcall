@@ -4759,8 +4759,12 @@ function renderGrid(){
       <button type="button" data-shift="-1" aria-label="上个月"><i class="ti ti-chevron-left"></i></button>
       <b>${gridMonth.y}年${gridMonth.m+1}月</b>
       <button type="button" data-shift="1" aria-label="下个月"><i class="ti ti-chevron-right"></i></button>
-    </div>${gridTableHtml(true,false)}
-    <div class="mp-tools"><button type="button" data-swaptoggle="1" class="${meSwap?'active':''}"><i class="ti ti-arrows-exchange"></i>${meSwap?'退出交换':'交换'}</button></div>`;
+    </div>
+    <button type="button" data-swaptoggle="1" class="swap-card${meSwap?' on':''}">
+      <span class="swap-card-ic" aria-hidden="true"><i class="ti ti-arrows-exchange"></i></span>
+      <span class="swap-card-text"><b>${meSwap?'退出交换':'交换排班'}</b><small>${meSwap?'回到点日期进入按周编辑':'整天或单个岗位，可撤销'}</small></span>
+      <i class="ti ti-chevron-right" aria-hidden="true"></i>
+    </button>${gridTableHtml(true,false)}`;
   decorateSwap();
 }
 // 月排班页：同一张表格，管理员可编辑，其他人只读
@@ -8854,7 +8858,7 @@ function decorateSwap(){
   const hint=!a ? (mode==='day'?'点第一个日期':'点第一个格子')
     : !b ? (mode==='day'?`已选 ${swapDateLabel(a.key)}，再点另一个日期（可翻到其他月份）`:`已选 ${swapDateLabel(a.key)} ${a.role}，再点同一行的另一个日期`)
     : '核对下面内容，点「确认交换」才会换';
-  const anchor=body.querySelector('.wg-month');   // 编辑排班页：放在月份下面
+  const anchor=body.querySelector('.swap-card');   // 编辑排班页：放在交换卡下面
   (anchor||body).insertAdjacentHTML(anchor?'afterend':'afterbegin',`<div class="swap-seg">${[['day','整天交换'],['role','只换某个岗位']]
     .map(([m,t])=>`<button type="button" data-swapmode="${m}" class="${mode===m?'active':''}">${t}</button>`).join('')}</div>
     <p class="swap-hint" role="status">${escapeHtml(hint)}</p>`);
