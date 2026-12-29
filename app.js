@@ -8958,6 +8958,7 @@ function isNewYearActive(now = Date.now()) {
 function applyNewYearBanner() {
   const banner = document.getElementById('nyBanner');
   if (banner) banner.hidden = !isNewYearActive();
+  syncNewYearStack();
 }
 function openNewYearPopup() {
   const el = document.getElementById('nyOverlay');
@@ -9059,4 +9060,58 @@ const NY_BLESSINGS = [
   const [text, ref] = NY_BLESSINGS[Math.floor(Math.random() * NY_BLESSINGS.length)];
   document.getElementById('nyVerse').textContent = text;
   document.getElementById('nyVerseRef').textContent = '— ' + ref;
+})();
+
+// ── 新年卡叠在日期卡上：停 3 秒向左滑开，向右滑可叫回来 ──
+const NY_STACK_DELAY=3000;
+let nyStackTimer=null;
+function nyStackParts(){
+  return [document.getElementById('nyStack'), document.getElementById('nyBanner'), document.getElementById('headerCard')];
+}
+function showNewYearOnTop(on){
+  const [stack,banner]=nyStackParts();
+  stack.classList.toggle('gone', !on);
+  banner.setAttribute('aria-hidden', on?'false':'true');
+  banner.tabIndex=on?0:-1;
+}
+function stopNewYearAuto(){ clearTimeout(nyStackTimer); nyStackTimer=null; }
+// 等骨架屏收起、弹窗关掉以后才开始计时
+function startNewYearAuto(){
+  stopNewYearAuto();
+  nyStackTimer=setTimeout(function tick(){
+    const busy=document.body.classList.contains('app-loading') || document.getElementById('nyOverlay')?.hidden===false || document.hidden;
+    if(busy){ nyStackTimer=setTimeout(()=>{ startNewYearAuto(); }, 500); return; }
+    showNewYearOnTop(false);
+  }, NY_STACK_DELAY);
+}
+function syncNewYearStack(){
+  const [stack,banner,card]=nyStackParts();
+  if(!stack||!banner||!card) return;
+  const on=!banner.hidden;
+  if(on===stack.classList.contains('on')) return;
+  stack.classList.toggle('on', on);
+  if(!on){ stopNewYearAuto(); stack.classList.remove('gone'); return; }
+  banner.style.margin=getComputedStyle(card).margin;   // 和日期卡对齐
+  showNewYearOnTop(true);
+  startNewYearAuto();
+}
+(function(){
+  const stack=document.getElementById('nyStack');
+  if(!stack) return;
+  let start=null;
+  stack.addEventListener('touchstart', e=>{
+    start=null;
+    if(!stack.classList.contains('on')) return;
+    stopNewYearAuto();                               // 手指一碰就不再自动切换
+    if(e.touches.length!==1 || e.target.closest('.week-nav-wrap, .week-nav')) return;   // 日期排自己要左右滑
+    start={x:e.touches[0].clientX, y:e.touches[0].clientY};
+  }, {passive:true});
+  stack.addEventListener('touchend', e=>{
+    if(!start) return;
+    const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y;
+    start=null;
+    if(Math.abs(dx)<50 || Math.abs(dx)<Math.abs(dy)*1.5) return;
+    showNewYearOnTop(dx>0);
+  }, {passive:true});
+  syncNewYearStack();
 })();

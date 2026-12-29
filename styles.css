@@ -3809,3 +3809,12 @@ button.wg-cell { cursor: pointer; }
 .ny-field input { width: 100%; box-sizing: border-box; }
 .ny-status { font-size: 12px; color: #999; }
 @media (min-width: 768px) { .ny-banner { justify-content: center; gap: 48px; } .ny-banner-text { flex: none; } }
+
+/* 新年卡叠在日期卡上（横幅本身排版不变，只是拉到同样高度） */
+.ny-stack.on { display: grid; grid-template-columns: minmax(0,1fr); position: relative; overflow: hidden; }
+.ny-stack.on > #nyBanner, .ny-stack.on > #headerCard { grid-area: 1 / 1; }
+.ny-stack.on > #nyBanner { position: relative; z-index: 20; transition: transform .55s cubic-bezier(.3,.6,.3,1), visibility .55s; }
+.ny-stack.on > #headerCard { transition: transform .55s cubic-bezier(.3,.6,.3,1); transform: translateY(12px) scale(.94); }
+.ny-stack.on.gone > #nyBanner { transform: translateX(-112%) rotate(-8deg); visibility: hidden; }
+.ny-stack.on.gone > #headerCard { transform: none; }
+@media (prefers-reduced-motion: reduce) { .ny-stack.on > * { transition: none !important; } }
