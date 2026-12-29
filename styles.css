@@ -3725,7 +3725,7 @@ button.wg-cell { cursor: pointer; }
 #mainSchedule.merge-week #noticeSection,
 #mainSchedule.merge-week #mainScheduleInner { background: #fff; border: 1px solid #E7ECEA; padding-left: 14px; padding-right: 14px; }
 #mainSchedule.merge-week #noticeSection { margin-bottom: 0; border-bottom: 0; border-radius: 20px 20px 0 0; padding-top: 12px; }
-#mainSchedule.merge-week #mainScheduleInner { margin-top: 0; margin-bottom: 1rem; border-top: 0; border-radius: 0 0 20px 20px; padding-bottom: 6px; box-shadow: 0 6px 14px -4px rgba(20,60,45,.08); }
+#mainSchedule.merge-week #mainScheduleInner { margin-top: 0; margin-bottom: 1rem; border-top: 0; border-radius: 0 0 20px 20px; padding-bottom: 12px; box-shadow: 0 6px 14px -4px rgba(20,60,45,.08); }
 #mainSchedule.merge-week .ws-sub { display: block; font-size: 12px; color: var(--text-2); white-space: nowrap; }
 
 #mainSchedule.merge-week .ws-cards { gap: 0; margin: 0; padding: 10px 0; background: #F7F9F8; border: 0; border-radius: 14px; box-shadow: none; }
@@ -3738,13 +3738,13 @@ button.wg-cell { cursor: pointer; }
 
 #mainSchedule.merge-week .schedule-plain { margin-bottom: 0; }
 #mainSchedule.merge-week .sl-card { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; }
-#mainSchedule.merge-week .sl-head { padding: 12px 2px 4px; }
+#mainSchedule.merge-week .sl-head { padding: 12px 2px 10px; }
 #mainSchedule.merge-week .sl-date { font-size: 13px; color: var(--text-2); }
 #mainSchedule.merge-week .sl-total { font-size: 13px; }
-#mainSchedule.merge-week .sl-day, #mainSchedule.merge-week .sl-num { display: none; }
-#mainSchedule.merge-week .sl-row { padding: 8px 2px; min-height: 48px; background: none; border-radius: 0; }
-#mainSchedule.merge-week .sl-row + .sl-row { margin-top: 0; border-top: 1px solid #EFF2F1; }
-#mainSchedule.merge-week .sl-icon { width: 30px; height: 30px; font-size: 16px; }
-#mainSchedule.merge-week .sl-role { font-size: 15px; font-weight: 600; color: var(--text-2); min-width: 2.4em; }
+#mainSchedule.merge-week .sl-day { display: none; }
+/* 岗位淡彩：用岗位颜色向右渐隐代替灰色背景块；人数标签沿用原来的淡彩底 */
+#mainSchedule.merge-week .sl-row { padding: 8px 10px; background: #fff; background: linear-gradient(90deg, color-mix(in srgb, var(--sl-color) 8%, #fff), #fff 75%); }
+#mainSchedule.merge-week .sl-row + .sl-row { margin-top: 5px; }
+#mainSchedule.merge-week .sl-num { font-size: 12px; }
 #mainSchedule.merge-week .card-view-list { margin: 6px 0; }
 #mainSchedule.merge-week .ew-card { border: 0; box-shadow: none; }
