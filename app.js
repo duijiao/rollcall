@@ -4668,7 +4668,7 @@ function isWeekEditorDirty(){ return serializeEditSelections()!==weekEditor.snap
 // ── 编辑排班：按月表格（默认）/ 按周（原样式） ──
 let editorView='week', gridMonth={y:0,m:0}, gridPick=null;
 function setEditorView(view){
-  editorView=view; gridPick=null;
+  editorView=view; gridPick=null; resetSwap();
   const page=document.querySelector('#editOverlay .we-page'); if(!page) return;
   page.classList.toggle('month', view==='month');
   page.querySelectorAll('#weMode button').forEach(b=>{ const on=b.dataset.view===view; b.classList.toggle('active',on); b.setAttribute('aria-selected',on); });
@@ -4759,7 +4759,9 @@ function renderGrid(){
       <button type="button" data-shift="-1" aria-label="上个月"><i class="ti ti-chevron-left"></i></button>
       <b>${gridMonth.y}年${gridMonth.m+1}月</b>
       <button type="button" data-shift="1" aria-label="下个月"><i class="ti ti-chevron-right"></i></button>
-    </div>${gridTableHtml(true,false)}`;
+    </div>${gridTableHtml(true,false)}
+    <div class="mp-tools"><button type="button" data-swaptoggle="1" class="${meSwap?'active':''}"><i class="ti ti-arrows-exchange"></i>${meSwap?'退出交换':'交换'}</button></div>`;
+  decorateSwap();
 }
 // 月排班页：同一张表格，管理员可编辑，其他人只读
 function onMonthGridClick(e){
@@ -4774,8 +4776,11 @@ function onMonthGridClick(e){
 }
 function onGridClick(e){
   const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.swaptoggle){ toggleMonthSwap(); return; }
+  if(t.dataset.swapmode){ meSwap={mode:t.dataset.swapmode, a:null, b:null}; renderGrid(); return; }
   if(t.dataset.more){ gridStreakOpen=!gridStreakOpen; renderGrid(); return; }
   if(t.dataset.shift){ const d=new Date(gridMonth.y, gridMonth.m+Number(t.dataset.shift), 1); gridMonth={y:d.getFullYear(), m:d.getMonth()}; renderGrid(); return; }
+  if(meSwap && !t.dataset.shift){ pickSwap(t); return; }
   if(t.dataset.week){ openGridWeek(t.dataset.week); return; }
   if(t.dataset.key) openGridPicker(t.dataset.key, ROLES[Number(t.dataset.role)]);
 }
@@ -4881,6 +4886,7 @@ function showWeekEditor(mode,key,role){
 function openAddDrawer(){ if(!isAdmin)return; showWeekEditor('add',toKey(selectedSunday),null); setEditorView('month'); }
 function openEditDrawer(role,key){ if(!isAdmin)return; showWeekEditor('edit',key,role); }
 function closeEdit(){
+  resetSwap();
   closeWeekPanels();
   document.getElementById('editOverlay').classList.remove('open');
   if(isMonthPageOpen()) renderMonthlyEditor();
@@ -8771,12 +8777,24 @@ function stepScheduleDate(step){
 // ── 月排班：整天 / 单岗位交换，带撤销 ─────────────────
 let meSwap=null;      // {mode:'day'|'role', a:{key,role}, b:{key,role}}
 let meUndo=null;
+function swapCtx(){
+  const inEditor=document.getElementById('editOverlay').classList.contains('open') && editorView==='month';
+  return { inEditor,
+    overlay:document.getElementById(inEditor?'editOverlay':'monthlyEditorOverlay'),
+    body:document.getElementById(inEditor?'weMonth':'monthlyEditorBody') };
+}
+function refreshSwap(){ if(swapCtx().inEditor) renderGrid(); else renderMonthlyEditor(); }
+function resetSwap(){
+  meSwap=null;
+  document.getElementById('swapSheet')?.remove();
+  ['editOverlay','monthlyEditorOverlay'].forEach(id=>document.getElementById(id)?.classList.remove('swapping'));
+}
 const swapDateLabel=k=>{ const d=weekEditorDate(k); return `${d.getMonth()+1}月${d.getDate()}日`; };
 function toggleMonthSwap(){
   if(!isAdmin) return;
   meSwap=meSwap?null:{mode:'day',a:null,b:null};
-  renderMonthlyEditor();
-  if(meSwap) document.getElementById('monthlyEditorBody').scrollIntoView({behavior:'smooth',block:'start'});
+  refreshSwap();
+  if(meSwap) swapCtx().body.querySelector('.swap-seg')?.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function pickSwap(t){
   let pick=null;
@@ -8793,7 +8811,7 @@ function pickSwap(t){
   else if(!meSwap.a) meSwap.a=pick;
   else if(pick.role!==meSwap.a.role){ showToast(`请点同一行（${meSwap.a.role}）的另一个日期`); return; }
   else meSwap.b=pick;
-  renderMonthlyEditor();
+  refreshSwap();
 }
 // 只换名单；请假是针对某一天的，留在原日期
 function swappedDays(a,b){
@@ -8828,15 +8846,16 @@ function swapWarnings(a,b,r){
 }
 function decorateSwap(){
   document.getElementById('swapSheet')?.remove();
-  const body=document.getElementById('monthlyEditorBody'), btn=document.getElementById('meSortBtn');
-  btn?.classList.toggle('active', !!meSwap);
-  document.getElementById('monthlyEditorOverlay').classList.toggle('swapping', !!(meSwap&&meSwap.a&&meSwap.b));
+  const {body,overlay,inEditor}=swapCtx();
+  if(!inEditor) document.getElementById('meSortBtn')?.classList.toggle('active', !!meSwap);
+  overlay.classList.toggle('swapping', !!(meSwap&&meSwap.a&&meSwap.b));
   if(!meSwap || !isAdmin) return;
   const {mode,a,b}=meSwap;
   const hint=!a ? (mode==='day'?'点第一个日期':'点第一个格子')
     : !b ? (mode==='day'?`已选 ${swapDateLabel(a.key)}，再点另一个日期（可翻到其他月份）`:`已选 ${swapDateLabel(a.key)} ${a.role}，再点同一行的另一个日期`)
     : '核对下面内容，点「确认交换」才会换';
-  body.insertAdjacentHTML('afterbegin',`<div class="swap-seg">${[['day','整天交换'],['role','只换某个岗位']]
+  const anchor=body.querySelector('.wg-month');   // 编辑排班页：放在月份下面
+  (anchor||body).insertAdjacentHTML(anchor?'afterend':'afterbegin',`<div class="swap-seg">${[['day','整天交换'],['role','只换某个岗位']]
     .map(([m,t])=>`<button type="button" data-swapmode="${m}" class="${mode===m?'active':''}">${t}</button>`).join('')}</div>
     <p class="swap-hint" role="status">${escapeHtml(hint)}</p>`);
   [[a,'swap-a'],[b,'swap-b']].forEach(([p,cls])=>{
@@ -8856,11 +8875,11 @@ function decorateSwap(){
     <div class="swap-pair">${side(a,b,'swap-a')}<span aria-hidden="true">⇄</span>${side(b,a,'swap-b')}</div>
     ${warns.length?`<div class="swap-warn">${warns.map(w=>`<div>⚠ ${escapeHtml(w)}</div>`).join('')}</div>`:''}
     <div class="swap-actions"><button type="button" onclick="cancelSwap()">取消</button><button type="button" class="primary" onclick="confirmSwap()">确认交换</button></div>`;
-  document.getElementById('monthlyEditorOverlay').appendChild(sheet);
+  overlay.appendChild(sheet);
 }
-function cancelSwap(){ meSwap={mode:meSwap.mode,a:null,b:null}; renderMonthlyEditor(); }
+function cancelSwap(){ meSwap={mode:meSwap.mode,a:null,b:null}; refreshSwap(); }
 async function syncSwap(okText){
-  renderMonthlyEditor(); render();
+  refreshSwap(); render();
   if(!initSupabaseClient()){ showToast(okText); return; }
   try{ await syncRemoteField('schedule_data', scheduleData); showToast('☁️ '+okText+'，已同步到云端'); }
   catch(e){ console.error('同步交换失败', e); showToast(okText+'，但云端同步失败'); }
