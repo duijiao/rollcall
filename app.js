@@ -1538,6 +1538,7 @@ function morphShiftList(before){
   card.animate([{height:before.height+'px',overflow:'hidden'},{height:after.height+'px',overflow:'hidden'}], SPLASH_TIMING);
   els.forEach((el,i)=>{
     const from=before.items[i], to=after.items[i];
+    if(!from.h || !to.h) return;   // 合并卡片里隐藏的元素不做动画
     let dx=from.x-to.x, dy=from.y-to.y;
     if(el.classList.contains('sl-row')){
       rows.set(el,{dx,dy});
@@ -1610,7 +1611,7 @@ function getPersonDuties(name, year, month){
   const list=[];
   getAllScheduleDatesOfMonth(year, month).forEach(date=>{
     const key=toKey(date), n=getNoticeForKey(key);
-    [['主理',n.leader,'ti-microphone','#C2603C'],['证道',n.sermon,'ti-book','#2F75C0'],['祷告',n.prayer,'ti-pray','#578C2E']]
+    [['主理',n.leader,'ti-microphone-2','#C2603C'],['证道',n.sermon,'ti-book','#2F75C0'],['祷告',n.prayer,'ti-pray','#578C2E']]
       .forEach(([role,who,icon,color])=>{ if(who===name) list.push({date,role,icon,color,leave:false}); });
     (scheduleData[key]||[]).forEach(s=>{
       if(!s.persons || !s.persons.includes(name)) return;
@@ -1860,9 +1861,9 @@ function renderNotice(key){
     </button>`;
   scheduleActionsEl = scheduleActionsEl || document.getElementById('scheduleActions'); // 重绘前先留住按钮
   sec.innerHTML=`
-    <div class="ws-head"><div class="schedule-section-label">${title}</div></div>
+    <div class="ws-head"><div class="ws-title"><div class="schedule-section-label">${title}</div><small class="ws-sub">${d.getMonth()+1}月${d.getDate()}日 ${getDateNavLabel(d)}</small></div></div>
     <div class="ws-cards ${viewMode==='card'?'v-card':'v-list'}${headerCollapsed?'':' open'}">
-      ${card('主理',data.leader,'ti-microphone','leader')}
+      ${card('主理',data.leader,'ti-microphone-2','leader')}
       ${card('证道',data.sermon,'ti-book','sermon')}
       ${card('祷告',data.prayer,'ti-pray','prayer')}
     </div>`;
@@ -1884,7 +1885,7 @@ function openNoticeDetail(key,dateStr){
   document.getElementById('noticeDetailTitle').textContent=`本周通知 · ${dateStr}`;
   document.getElementById('noticeDetailBody').innerHTML=`
     <div class="notice-detail-row">
-      <div class="nd-icon" style="background:#FAECE7"><i class="ti ti-microphone" style="color:#993C1D"></i></div>
+      <div class="nd-icon" style="background:#FAECE7"><i class="ti ti-microphone-2" style="color:#993C1D"></i></div>
       <div><div class="nd-label">主理</div><div class="nd-value">${escapeHtml(data.leader)}</div></div>
     </div>
     <div class="notice-detail-row">
@@ -4360,7 +4361,7 @@ function buildScheduleListCard(key,shifts){
   }).join('');
   card.innerHTML=`
     <button type="button" class="sl-head" onclick="openMonthOverview()" title="查看本月所有排班">
-      <span class="sl-date">敬拜赞美（${d.getMonth()+1}月${d.getDate()}日）</span>
+      <span class="sl-date">敬拜赞美<span class="sl-day">（${d.getMonth()+1}月${d.getDate()}日）</span></span>
       <span class="sl-total">共 ${total} 人<i class="ti ti-chevron-right"></i></span>
     </button>${rows}`;
   return card;
@@ -6271,7 +6272,7 @@ function renderDesktopWeekCard(key) {
   const info = getNoticeForKey(key);
   const date = selectedSunday;
   const items = [
-    { label: '主领', value: info.leader, bg: '#FAECE7', color: '#993C1D', icon: 'ti-microphone' },
+    { label: '主领', value: info.leader, bg: '#FAECE7', color: '#993C1D', icon: 'ti-microphone-2' },
     { label: '证道', value: info.sermon, bg: '#EAF2FF', color: '#185FA5', icon: 'ti-book' },
     { label: '祷告', value: info.prayer, bg: '#ECF9E8', color: '#3B6D11', icon: 'ti-pray' },
   ];
@@ -6401,9 +6402,20 @@ function onAppScroll() {
 window.addEventListener('scroll', onAppScroll, { passive: true });
 window.addEventListener('load', syncTopbarSpacer);
 
+// 收起状态下把「服侍三人」和「敬拜赞美」拼成一张卡片；展开状态保持原样
+function updateMergedWeekCard() {
+  const main = document.getElementById('mainSchedule');
+  if (!main) return;
+  const shown = (settings.sectionOrder || []).filter(k => settings.sectionVisible[k]);
+  const i = shown.indexOf('notice');
+  main.classList.toggle('merge-week',
+    headerCollapsed && !isDesktopLayout() && i >= 0 && shown[i + 1] === 'schedule');
+}
+
 function applySectionOrderAndVisibility() {
   const container = document.getElementById('mainSchedule');
   if (!container) return;
+  updateMergedWeekCard();
   const noticeEl = document.getElementById('noticeSection');
   const topCardsEl = document.getElementById('topCardsRow');
   const scheduleEl = document.getElementById('mainScheduleInner');

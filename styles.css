@@ -3718,3 +3718,33 @@ button.wg-cell { cursor: pointer; }
 .wg-swap button { flex: 1; min-width: 0; height: 30px; padding: 0; border: none; background: none; color: #1F7A5A; font-size: 14px; cursor: pointer; }
 .wg-swap button:disabled { opacity: .25; }
 #monthlyEditorBody .wg-role { position: static; }
+
+/* ── 首页合并卡片（仅收起状态；展开状态沿用原样式） ───────── */
+.ws-title { min-width: 0; }
+.ws-sub { display: none; }
+#mainSchedule.merge-week #noticeSection,
+#mainSchedule.merge-week #mainScheduleInner { background: #fff; border: 1px solid #E7ECEA; padding-left: 14px; padding-right: 14px; }
+#mainSchedule.merge-week #noticeSection { margin-bottom: 0; border-bottom: 0; border-radius: 20px 20px 0 0; padding-top: 12px; }
+#mainSchedule.merge-week #mainScheduleInner { margin-top: 0; margin-bottom: 1rem; border-top: 0; border-radius: 0 0 20px 20px; padding-bottom: 6px; box-shadow: 0 6px 14px -4px rgba(20,60,45,.08); }
+#mainSchedule.merge-week .ws-sub { display: block; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+
+#mainSchedule.merge-week .ws-cards { gap: 0; margin: 0; padding: 10px 0; background: #F7F9F8; border: 0; border-radius: 14px; box-shadow: none; }
+#mainSchedule.merge-week .ws-cards .ws-card { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: start; align-items: center; column-gap: 4px; row-gap: 2px; padding: 0 2px; background: none; border: 0; border-radius: 0; box-shadow: none; }
+#mainSchedule.merge-week .ws-cards .ws-card + .ws-card { border-left: 1px solid #E3E8E6; }
+#mainSchedule.merge-week .ws-cards .ws-card::before { display: none; }
+#mainSchedule.merge-week .ws-cards .ws-card i { position: static; grid-area: 1 / 1; width: auto; height: auto; font-size: 15px; line-height: 20px; color: var(--tone); }
+#mainSchedule.merge-week .ws-cards .ws-card span { position: static; grid-area: 1 / 2; width: auto; font-size: 13px; font-weight: 700; line-height: 20px; color: var(--tone); }
+#mainSchedule.merge-week .ws-cards .ws-card b { grid-area: 2 / 1 / 3 / -1; margin: 0; padding: 2px 0 0; font-size: 18px; text-align: center; }
+
+#mainSchedule.merge-week .schedule-plain { margin-bottom: 0; }
+#mainSchedule.merge-week .sl-card { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; }
+#mainSchedule.merge-week .sl-head { padding: 12px 2px 4px; }
+#mainSchedule.merge-week .sl-date { font-size: 13px; color: var(--text-2); }
+#mainSchedule.merge-week .sl-total { font-size: 13px; }
+#mainSchedule.merge-week .sl-day, #mainSchedule.merge-week .sl-num { display: none; }
+#mainSchedule.merge-week .sl-row { padding: 8px 2px; min-height: 48px; background: none; border-radius: 0; }
+#mainSchedule.merge-week .sl-row + .sl-row { margin-top: 0; border-top: 1px solid #EFF2F1; }
+#mainSchedule.merge-week .sl-icon { width: 30px; height: 30px; font-size: 16px; }
+#mainSchedule.merge-week .sl-role { font-size: 15px; font-weight: 600; color: var(--text-2); min-width: 2.4em; }
+#mainSchedule.merge-week .card-view-list { margin: 6px 0; }
+#mainSchedule.merge-week .ew-card { border: 0; box-shadow: none; }
