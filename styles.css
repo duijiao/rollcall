@@ -3748,3 +3748,27 @@ button.wg-cell { cursor: pointer; }
 #mainSchedule.merge-week .sl-num { font-size: 12px; }
 #mainSchedule.merge-week .card-view-list { margin: 6px 0; }
 #mainSchedule.merge-week .ew-card { border: 0; box-shadow: none; }
+
+/* ── 月排班交换 ─────────────────────────────────────── */
+.swap-seg { display: flex; gap: 0; background: #eef1f0; border-radius: 14px; padding: 4px; scroll-margin-top: 70px; }
+.swap-seg button { flex: 1; min-height: 40px; border: 0; border-radius: 11px; background: none; font: 600 14px inherit; font-family: inherit; color: #5c6577; }
+.swap-seg button.active { background: #fff; color: var(--primary-dark); }
+.swap-hint { font-size: 13px; color: #5c6577; margin: 8px 2px; }
+#monthlyEditorOverlay .wg-cell.swap-a { background: #e0f3eb; color: #14523c; box-shadow: inset 0 0 0 2px #1d9e75; }
+#monthlyEditorOverlay .wg-cell.swap-b { background: #fdebdd; color: #8a4a14; box-shadow: inset 0 0 0 2px #ee8a3c; }
+#monthlyEditorOverlay.swapping .mp-body { padding-bottom: 320px; }
+#swapSheet { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 480px; max-height: 55vh; overflow-y: auto; z-index: 450; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 28px rgba(20,60,45,.18); padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
+#swapSheet h3 { font-size: 16px; }
+.swap-pair { display: flex; align-items: stretch; gap: 8px; }
+.swap-pair > span { align-self: center; font-size: 18px; }
+.swap-pair > div { flex: 1; min-width: 0; border-radius: 12px; padding: 10px 12px; }
+.swap-pair .swap-a { background: #e0f3eb; }
+.swap-pair .swap-b { background: #fdebdd; }
+.swap-pair small { display: block; font-size: 12px; color: #5c6577; }
+.swap-warn { border: 1px solid #f2d38a; background: #fff8e8; color: #8a5a00; border-radius: 12px; padding: 8px 12px; font-size: 13px; line-height: 1.7; }
+.swap-actions { display: flex; gap: 10px; }
+.swap-actions button { flex: 1; min-height: 46px; border: 0; border-radius: 14px; background: #eef1f0; color: #14523c; font: 700 15px inherit; font-family: inherit; }
+.swap-actions button.primary { flex: 2; background: var(--primary); color: #fff; }
+#swapUndo { position: fixed; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); margin: 0 auto; max-width: 440px; z-index: 460; display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 16px; border-radius: 14px; background: #161b22; color: #fff; font-size: 14px; }
+#swapUndo span { flex: 1; }
+#swapUndo button { min-height: 40px; padding: 0 14px; border: 0; background: none; color: #7ee2b8; font: 700 15px inherit; font-family: inherit; }

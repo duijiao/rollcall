@@ -19,7 +19,7 @@
 <meta property="og:description" id="metaOgDescTag" content="敬拜排班表2.0与诗歌库">
 <meta property="og:image" id="metaOgImageTag" content="https://duijiao.github.io/schedule/1788092041022.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-<link rel="stylesheet" href="styles.css?v=20261229merge4">
+<link rel="stylesheet" href="styles.css?v=20261229swap">
 </head>
 <body class="app-loading">
 <div class="app-loader" id="appLoader" role="status" aria-label="页面加载中">
@@ -643,7 +643,7 @@ document.documentElement.style.setProperty('--sk-top', document.getElementById('
       <div id="monthlyEditorBody" onclick="onMonthGridClick(event)"></div>
       <div class="mp-tools" id="monthlyEditorCopyBar" style="display:none">
         <button type="button" onclick="meCopyFromLastMonth()"><i class="ti ti-copy"></i>复制上月</button>
-        <button type="button" id="meSortBtn" onclick="toggleMonthSort()"><i class="ti ti-arrows-sort"></i>对调顺序</button>
+        <button type="button" id="meSortBtn" onclick="toggleMonthSwap()"><i class="ti ti-arrows-exchange"></i>交换</button>
         <button type="button" class="danger" onclick="meClearMonth()"><i class="ti ti-trash"></i>清空本月</button>
       </div>
     </div>
@@ -1551,6 +1551,6 @@ document.documentElement.style.setProperty('--sk-top', document.getElementById('
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=20261229merge4"></script>
+<script src="app.js?v=20261229swap"></script>
 </body>
 </html>
