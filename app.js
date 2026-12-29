@@ -9043,3 +9043,20 @@ async function setLoaderVerseEnabled(on) {
     showToast('操作失败：' + (e?.message || '请重试'));
   }
 }
+
+// ── 新年横幅的随机祝福经文（和合本）：每次打开页面换一节 ──
+const NY_BLESSINGS = [
+  ['愿耶和华赐福给你，保护你。', '民数记 6:24'],
+  ['愿耶和华向你仰脸，赐你平安。', '民数记 6:26'],
+  ['你以恩典为年岁的冠冕。', '诗篇 65:11'],
+  ['你出你入，耶和华要保护你，从今时直到永远。', '诗篇 121:8'],
+  ['我向你们所怀的意念是赐平安的意念。', '耶利米书 29:11'],
+  ['每早晨，这都是新的；你的诚实极其广大！', '耶利米哀歌 3:23'],
+  ['看哪，我要做一件新事。', '以赛亚书 43:19'],
+  ['若有人在基督里，他就是新造的人。', '哥林多后书 5:17'],
+];
+(function () {
+  const [text, ref] = NY_BLESSINGS[Math.floor(Math.random() * NY_BLESSINGS.length)];
+  document.getElementById('nyVerse').textContent = text;
+  document.getElementById('nyVerseRef').textContent = '— ' + ref;
+})();
